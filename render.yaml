@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: gecko-ranking
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.5
+      # 무료 플랜은 디스크가 영구적이지 않아 재배포 시 랭킹이 초기화될 수 있다.
+      # 오래 보관하려면 Render 디스크를 붙이고 DATA_DIR 을 그 경로로 바꾼다.
+      - key: DATA_DIR
+        value: /opt/render/project/src/data

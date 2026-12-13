@@ -1,0 +1,18 @@
+# 파이썬
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 데이터베이스(랭킹 원본은 서버에만 둔다)
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# 환경/에디터
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
