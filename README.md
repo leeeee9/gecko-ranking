@@ -4,14 +4,17 @@
 브리더 이름(인스타 ID·샵명)과 최고 웨이브·점수를 받아 명예의 전당을 만들어 주고,
 게임 로비 맨 위의 "이주의 1등 브리더" 자리도 이 서버가 내려 줍니다.
 
-Flask + SQLite 한 파일이라 따로 DB를 준비할 필요가 없고, **Render 무료 플랜**에 그대로 올릴 수 있습니다.
+Flask 한 파일 서버이고, 랭킹은 **PostgreSQL(`DATABASE_URL`)** 에 영구 저장합니다.
+Render 무료 웹서비스는 잠들었다 깨거나 재배포되면 컨테이너 디스크가 초기화되므로,
+랭킹 원본은 바깥 DB에 둡니다. `DATABASE_URL` 이 없으면 예전처럼 SQLite 파일로 떨어져
+동작합니다(로컬 실행·개발용).
 
 ## API
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | GET | `/` | 상태 페이지(주소 열어서 확인용) |
-| GET | `/api/health` | `{"ok": true, "service": "gecko-ranking", "breeders": N, "time": ...}` |
+| GET | `/api/health` | `{"ok": true, "service": "gecko-ranking", "storage": "postgres", "breeders": N, "time": ...}` |
 | GET | `/api/load` | 게임 시작 시 1회: `{"rankings": [...], "champion": {...}}` |
 | GET | `/api/rankings` | 랭킹 TOP 20 |
 | POST | `/api/score` | 브리더 기록 등록/갱신 → `{"ok": true, "rankings": [...]}` |
@@ -55,11 +58,25 @@ Flask + SQLite 한 파일이라 따로 DB를 준비할 필요가 없고, **Rende
 
    값을 비워 두면 지금처럼 **같은 출처의 상대 경로**(`api/...`, 미니앱 백엔드)로 부릅니다.
 
-> ⚠️ Render **무료 플랜은 디스크가 영구적이지 않습니다.** 재배포·재시작 때 `ranking.db` 가
-> 초기화될 수 있어요. 기록을 오래 남기려면 유료 디스크를 붙이고 `DATA_DIR` 을 그 경로로
-> 바꾸세요(예: `/var/data`). 무료로는 첫 배포 후 잘 돌아가는 동안만 유지된다고 보면 됩니다.
-> 또한 무료 인스턴스는 15분 미사용 시 잠들고, 첫 요청에 30~60초 걸릴 수 있습니다.
+> 무료 인스턴스는 15분 미사용 시 잠들고, 첫 요청에 30~60초 걸릴 수 있습니다.
 > 게임은 응답을 8초까지만 기다리고 실패하면 조용히 넘어가므로 플레이는 막히지 않습니다.
+
+## 영구 저장소 (PostgreSQL)
+
+랭킹은 `DATABASE_URL` 이 가리키는 PostgreSQL 테이블 `rankings` 에 저장됩니다.
+테이블은 서버가 처음 붙을 때 자동으로 만듭니다(`CREATE TABLE IF NOT EXISTS`).
+
+1. 무료 PostgreSQL을 하나 준비합니다. **Render 자체 무료 Postgres는 30일 뒤 만료**되므로
+   만료가 없는 [Neon](https://neon.tech) 무료 플랜(1GB)을 씁니다.
+2. Render 대시보드 → 이 서비스 → **Environment** → `DATABASE_URL` 추가:
+   ```
+   postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+   ```
+   (`render.yaml` 에는 키만 있고 값은 비어 있습니다 — 비밀값은 저장소에 넣지 않습니다.)
+3. 재배포 후 `/api/health` 의 `"storage"` 가 `"postgres"` 인지 확인합니다.
+
+`/api/health` 는 Render 상태 체크가 자주 부르므로 마지막으로 읽은 브리더 수를
+`HEALTH_CACHE_TTL`(기본 600초) 동안 재사용합니다. 무료 DB가 계속 깨어 있지 않게 하려는 것입니다.
 
 ## 로컬 실행
 
@@ -74,7 +91,7 @@ curl -s -X POST localhost:5000/api/score -H 'Content-Type: application/json' \
 
 ## 파일
 
-- `app.py` — API 전체(테이블 자동 생성)
-- `requirements.txt` — flask, flask-cors, gunicorn
+- `app.py` — API 전체(테이블 자동 생성, Postgres/SQLite 양쪽 지원)
+- `requirements.txt` — flask, flask-cors, gunicorn, psycopg[binary]
 - `render.yaml` — Render Blueprint 정의
 - `.gitignore` — DB·비밀값·캐시 제외

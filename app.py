@@ -7,17 +7,22 @@
 엔드포인트
 ----------
 GET  /              간단한 상태 페이지(주소 확인용)
-GET  /api/health    {"ok": true, ...}
+GET  /api/health    {"ok": true, "storage": "postgres"|"sqlite", "breeders": N, ...}
 GET  /api/load      {"rankings": [...], "champion": {...}}   ← 게임 시작 시 1회
 GET  /api/rankings  {"rankings": [...]}                      ← 랭킹 모달 열 때
 POST /api/score     브리더 최고 기록 등록/갱신 → {"ok": true, "rankings": [...]}
 
-저장은 SQLite 한 파일(ranking.db). DATA_DIR 환경변수로 위치를 바꿀 수 있다.
-※ Render 무료 플랜은 디스크가 영구적이지 않아 재배포/재시작 시 초기화될 수 있다.
-   오래 남기려면 Render 유료 디스크를 붙이고 DATA_DIR=/var/data 로 지정한다.
+저장소
+------
+1) DATABASE_URL 환경변수(예: Render/Neon PostgreSQL)가 있으면 그 DB에 영구 저장한다.
+   → Render 무료 웹서비스가 잠들었다 깨어나거나 재배포돼도 랭킹이 그대로 남는다.
+2) DATABASE_URL 이 없으면 예전처럼 SQLite 파일(ranking.db, DATA_DIR)로 저장한다.
+   → Render 무료 플랜은 디스크가 영구적이지 않아 이 모드는 개발/로컬용이다.
 """
 import os
 import sqlite3
+import threading
+import time
 from datetime import datetime, timezone
 
 from flask import Flask, jsonify, request
@@ -27,6 +32,17 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", BASE_DIR)
 os.makedirs(DATA_DIR, exist_ok=True)
 DB_PATH = os.path.join(DATA_DIR, "ranking.db")
+
+# 영구 저장소(PostgreSQL) 접속 문자열. Render 대시보드의 Environment 에서 넣는다.
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+if DATABASE_URL.lower().startswith("postgres://"):
+    # SQLAlchemy 스타일 postgres:// 는 psycopg 가 그대로 받지만, 명시적으로 맞춰 둔다.
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+
+PG_CONNECT_TIMEOUT = int(os.environ.get("PG_CONNECT_TIMEOUT", "10"))
+# /api/health 는 Render 상태 체크가 자주 부른다. 매번 DB를 깨우면 무료 DB의
+# 컴퓨트 시간을 축내므로(잠들지 않게 되므로) 마지막으로 읽은 값을 잠깐 재사용한다.
+HEALTH_CACHE_TTL = float(os.environ.get("HEALTH_CACHE_TTL", "600"))
 
 TOP_N = 20
 MAX_NAME = 24
@@ -44,37 +60,160 @@ app = Flask(__name__)
 # 게임은 미니앱/웹뷰 등 어디서든(출처가 다름) 부를 수 있어야 하므로 전체 허용.
 CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "OPTIONS"], send_wildcard=True)
 
+_schema_lock = threading.Lock()
+_schema_ready = {"pg": False, "sqlite": False}
+_health_cache = {"at": 0.0, "breeders": None}
+_cache_lock = threading.Lock()
+
+SQLITE_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS rankings (
+        breeder_name TEXT PRIMARY KEY,
+        promo_text   TEXT NOT NULL DEFAULT '',
+        best_wave    INTEGER NOT NULL DEFAULT 1,
+        best_score   INTEGER NOT NULL DEFAULT 0,
+        mode         TEXT NOT NULL DEFAULT 'normal',
+        skin         TEXT NOT NULL DEFAULT 'none',
+        updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+"""
+
+PG_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS rankings (
+        breeder_name TEXT PRIMARY KEY,
+        promo_text   TEXT NOT NULL DEFAULT '',
+        best_wave    INTEGER NOT NULL DEFAULT 1,
+        best_score   INTEGER NOT NULL DEFAULT 0,
+        mode         TEXT NOT NULL DEFAULT 'normal',
+        skin         TEXT NOT NULL DEFAULT 'none',
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+"""
+
+SELECT_TOP_SQLITE = """
+    SELECT breeder_name, promo_text, best_wave, best_score, mode, skin, updated_at
+    FROM rankings
+    ORDER BY best_wave DESC, best_score DESC
+    LIMIT ?
+"""
+
+SELECT_TOP_PG = """
+    SELECT breeder_name, promo_text, best_wave, best_score, mode, skin, updated_at
+    FROM rankings
+    ORDER BY best_wave DESC, best_score DESC
+    LIMIT %s
+"""
+
+# 최고 기록 등록/갱신 — w.수가 높으면 갱신, 같으면 점수가 높을 때만 갱신.
+# 홍보 문구와 스킨은 최고 기록이 아니어도 항상 최신 값으로 바꾼다.
+UPSERT_SQLITE = """
+    INSERT INTO rankings (breeder_name, promo_text, best_wave, best_score, mode, skin)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(breeder_name) DO UPDATE SET
+        promo_text = excluded.promo_text,
+        mode = CASE WHEN excluded.best_wave > rankings.best_wave
+                     OR (excluded.best_wave = rankings.best_wave
+                         AND excluded.best_score > rankings.best_score)
+                    THEN excluded.mode ELSE rankings.mode END,
+        best_score = CASE WHEN excluded.best_wave > rankings.best_wave
+                           OR (excluded.best_wave = rankings.best_wave
+                               AND excluded.best_score > rankings.best_score)
+                          THEN excluded.best_score ELSE rankings.best_score END,
+        best_wave = MAX(rankings.best_wave, excluded.best_wave),
+        skin = excluded.skin,
+        updated_at = CURRENT_TIMESTAMP
+"""
+
+UPSERT_PG = """
+    INSERT INTO rankings (breeder_name, promo_text, best_wave, best_score, mode, skin)
+    VALUES (%s, %s, %s, %s, %s, %s)
+    ON CONFLICT (breeder_name) DO UPDATE SET
+        promo_text = EXCLUDED.promo_text,
+        mode = CASE WHEN EXCLUDED.best_wave > rankings.best_wave
+                     OR (EXCLUDED.best_wave = rankings.best_wave
+                         AND EXCLUDED.best_score > rankings.best_score)
+                    THEN EXCLUDED.mode ELSE rankings.mode END,
+        best_score = CASE WHEN EXCLUDED.best_wave > rankings.best_wave
+                           OR (EXCLUDED.best_wave = rankings.best_wave
+                               AND EXCLUDED.best_score > rankings.best_score)
+                          THEN EXCLUDED.best_score ELSE rankings.best_score END,
+        best_wave = GREATEST(rankings.best_wave, EXCLUDED.best_wave),
+        skin = EXCLUDED.skin,
+        updated_at = now()
+"""
+
+
+def storage_name():
+    return "postgres" if DATABASE_URL else "sqlite"
+
 
 def get_db():
+    """(커넥션, postgres 여부). 요청마다 새로 열고 닫는다(서버리스 DB가 잠들었다 깨도 안전)."""
+    if DATABASE_URL:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        conn = psycopg.connect(
+            DATABASE_URL,
+            connect_timeout=PG_CONNECT_TIMEOUT,
+            autocommit=True,
+            row_factory=dict_row,
+        )
+        _ensure_schema(conn, True)
+        return conn, True
+
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS rankings (
-            breeder_name TEXT PRIMARY KEY,
-            promo_text   TEXT NOT NULL DEFAULT '',
-            best_wave    INTEGER NOT NULL DEFAULT 1,
-            best_score   INTEGER NOT NULL DEFAULT 0,
-            mode         TEXT NOT NULL DEFAULT 'normal',
-            skin         TEXT NOT NULL DEFAULT 'none',
-            updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
-        )
-        """
-    )
-    return conn
+    _ensure_schema(conn, False)
+    return conn, False
 
 
-def fetch_top(conn, limit=TOP_N):
-    rows = conn.execute(
-        """
-        SELECT breeder_name, promo_text, best_wave, best_score, mode, skin, updated_at
-        FROM rankings
-        ORDER BY best_wave DESC, best_score DESC
-        LIMIT ?
-        """,
-        (limit,),
-    ).fetchall()
-    return [dict(r) for r in rows]
+def _ensure_schema(conn, is_pg):
+    key = "pg" if is_pg else "sqlite"
+    if _schema_ready[key]:
+        return
+    with _schema_lock:
+        if _schema_ready[key]:
+            return
+        if is_pg:
+            with conn.cursor() as cur:
+                cur.execute(PG_SCHEMA)
+        else:
+            conn.execute(SQLITE_SCHEMA)
+            conn.commit()
+        _schema_ready[key] = True
+
+
+def close_db(conn, is_pg):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _row_dict(row):
+    out = dict(row)
+    updated = out.get("updated_at")
+    if isinstance(updated, datetime):
+        out["updated_at"] = updated.astimezone(timezone.utc).isoformat(timespec="seconds")
+    return out
+
+
+def fetch_top(conn, is_pg, limit=TOP_N):
+    if is_pg:
+        with conn.cursor() as cur:
+            cur.execute(SELECT_TOP_PG, (limit,))
+            rows = cur.fetchall()
+    else:
+        rows = conn.execute(SELECT_TOP_SQLITE, (limit,)).fetchall()
+    return [_row_dict(r) for r in rows]
+
+
+def count_breeders(conn, is_pg):
+    if is_pg:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS c FROM rankings")
+            return int(cur.fetchone()["c"])
+    return int(conn.execute("SELECT COUNT(*) AS c FROM rankings").fetchone()["c"])
 
 
 def _int(value, minimum):
@@ -82,6 +221,29 @@ def _int(value, minimum):
         return max(minimum, int(value))
     except (TypeError, ValueError):
         return minimum
+
+
+def cached_breeders(conn_getter=None):
+    """health 용: TTL 안에서는 마지막 값을 그대로 쓴다."""
+    now = time.time()
+    with _cache_lock:
+        if _health_cache["breeders"] is not None and (now - _health_cache["at"]) < HEALTH_CACHE_TTL:
+            return _health_cache["breeders"]
+    conn, is_pg = get_db()
+    try:
+        count = count_breeders(conn, is_pg)
+    finally:
+        close_db(conn, is_pg)
+    with _cache_lock:
+        _health_cache["at"] = time.time()
+        _health_cache["breeders"] = count
+    return count
+
+
+def _remember_breeders(n):
+    with _cache_lock:
+        _health_cache["at"] = time.time()
+        _health_cache["breeders"] = n
 
 
 @app.get("/")
@@ -98,26 +260,45 @@ def index():
 
 @app.get("/api/health")
 def health():
-    with get_db() as conn:
-        count = conn.execute("SELECT COUNT(*) AS c FROM rankings").fetchone()["c"]
-    return jsonify(
-        ok=True,
-        service="gecko-ranking",
-        breeders=count,
-        time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    )
+    payload = {
+        "ok": True,
+        "service": "gecko-ranking",
+        "storage": storage_name(),
+        "breeders": None,
+        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    try:
+        payload["breeders"] = cached_breeders()
+    except Exception as exc:  # DB가 잠깐 안 될 때도 서버 자체는 살아 있음을 알린다.
+        payload["ok"] = False
+        payload["db_error"] = exc.__class__.__name__
+        with _cache_lock:
+            if _health_cache["breeders"] is not None:
+                payload["breeders"] = _health_cache["breeders"]
+        return jsonify(payload), 503
+    return jsonify(payload)
 
 
 @app.get("/api/load")
 def load():
-    with get_db() as conn:
-        return jsonify(rankings=fetch_top(conn), champion=CHAMPION)
+    conn, is_pg = get_db()
+    try:
+        rows = fetch_top(conn, is_pg)
+    finally:
+        close_db(conn, is_pg)
+    _remember_breeders(len(rows))
+    return jsonify(rankings=rows, champion=CHAMPION)
 
 
 @app.get("/api/rankings")
 def get_rankings():
-    with get_db() as conn:
-        return jsonify(rankings=fetch_top(conn))
+    conn, is_pg = get_db()
+    try:
+        rows = fetch_top(conn, is_pg)
+    finally:
+        close_db(conn, is_pg)
+    _remember_breeders(len(rows))
+    return jsonify(rankings=rows)
 
 
 @app.post("/api/score")
@@ -133,37 +314,29 @@ def post_score():
     if not breeder:
         return jsonify(ok=False, error="missing_breeder"), 400
 
-    with get_db() as conn:
-        cur = conn.execute(
-            "SELECT best_wave, best_score FROM rankings WHERE breeder_name = ?",
-            (breeder,),
-        ).fetchone()
-        if cur is None:
-            conn.execute(
-                """
-                INSERT INTO rankings (breeder_name, promo_text, best_wave, best_score, mode, skin)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (breeder, promo, wave, score, mode, skin),
-            )
-        elif wave > cur["best_wave"] or (wave == cur["best_wave"] and score > cur["best_score"]):
-            conn.execute(
-                """
-                UPDATE rankings
-                SET promo_text = ?, best_wave = ?, best_score = ?, mode = ?, skin = ?,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE breeder_name = ?
-                """,
-                (promo, wave, score, mode, skin, breeder),
-            )
+    conn, is_pg = get_db()
+    try:
+        sql = UPSERT_PG if is_pg else UPSERT_SQLITE
+        if is_pg:
+            with conn.cursor() as cur:
+                cur.execute(sql, (breeder, promo, wave, score, mode, skin))
         else:
-            # 최고 기록이 아니어도 홍보 문구·스킨은 갱신
-            conn.execute(
-                "UPDATE rankings SET promo_text = ?, skin = ? WHERE breeder_name = ?",
-                (promo, skin, breeder),
-            )
-        conn.commit()
-        return jsonify(ok=True, rankings=fetch_top(conn))
+            conn.execute(sql, (breeder, promo, wave, score, mode, skin))
+            conn.commit()
+        rows = fetch_top(conn, is_pg)
+    except Exception as exc:
+        app.logger.exception("score 저장 실패")
+        return jsonify(ok=False, error="storage_unavailable", detail=exc.__class__.__name__), 503
+    finally:
+        close_db(conn, is_pg)
+    _remember_breeders(len(rows))
+    return jsonify(ok=True, rankings=rows)
+
+
+@app.after_request
+def add_headers(resp):
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.errorhandler(404)

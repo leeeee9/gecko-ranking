@@ -10,7 +10,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.5
-      # 무료 플랜은 디스크가 영구적이지 않아 재배포 시 랭킹이 초기화될 수 있다.
-      # 오래 보관하려면 Render 디스크를 붙이고 DATA_DIR 을 그 경로로 바꾼다.
-      - key: DATA_DIR
-        value: /opt/render/project/src/data
+      # 랭킹 영구 저장용 PostgreSQL 접속 문자열(DATABASE_URL).
+      # 값은 이 파일에 적지 않고 Render 대시보드 Environment 에서 넣는다(sync: false).
+      # 예: postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+      - key: DATABASE_URL
+        sync: false
