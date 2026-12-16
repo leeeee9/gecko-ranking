@@ -64,6 +64,7 @@ _schema_lock = threading.Lock()
 _schema_ready = {"pg": False, "sqlite": False}
 _health_cache = {"at": 0.0, "breeders": None}
 _cache_lock = threading.Lock()
+_last_rows = {"rows": []}  # DB 가 잠깐 안 될 때 마지막으로 성공한 랭킹을 대신 보여 준다
 
 SQLITE_SCHEMA = """
     CREATE TABLE IF NOT EXISTS rankings (
@@ -156,6 +157,9 @@ def get_db():
             DATABASE_URL,
             connect_timeout=PG_CONNECT_TIMEOUT,
             autocommit=True,
+            # Neon 풀러(PgBouncer, transaction 모드)는 이름 있는 prepared statement 를
+            # 유지하지 못한다. psycopg3 의 자동 prepare 를 꺼서 충돌을 막는다.
+            prepare_threshold=None,
             row_factory=dict_row,
         )
         _ensure_schema(conn, True)
@@ -246,6 +250,23 @@ def _remember_breeders(n):
         _health_cache["breeders"] = n
 
 
+def top_or_cached():
+    """TOP 랭킹을 읽는다. DB 오류면 마지막 성공 값을 그대로 돌려준다(게임이 멈추지 않게)."""
+    try:
+        conn, is_pg = get_db()
+        try:
+            rows = fetch_top(conn, is_pg)
+        finally:
+            close_db(conn, is_pg)
+    except Exception:
+        app.logger.exception("랭킹 조회 실패 — 마지막 성공 값으로 대체")
+        return list(last_rows["rows"])
+    with _cache_lock:
+        last_rows["rows"] = rows
+    _remember_breeders(len(rows))
+    return rows
+
+
 @app.get("/")
 def index():
     return (
@@ -281,24 +302,13 @@ def health():
 
 @app.get("/api/load")
 def load():
-    conn, is_pg = get_db()
-    try:
-        rows = fetch_top(conn, is_pg)
-    finally:
-        close_db(conn, is_pg)
-    _remember_breeders(len(rows))
+    rows = top_or_cached()
     return jsonify(rankings=rows, champion=CHAMPION)
 
 
 @app.get("/api/rankings")
 def get_rankings():
-    conn, is_pg = get_db()
-    try:
-        rows = fetch_top(conn, is_pg)
-    finally:
-        close_db(conn, is_pg)
-    _remember_breeders(len(rows))
-    return jsonify(rankings=rows)
+    return jsonify(rankings=top_or_cached())
 
 
 @app.post("/api/score")
