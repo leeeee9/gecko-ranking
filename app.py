@@ -260,9 +260,9 @@ def top_or_cached():
             close_db(conn, is_pg)
     except Exception:
         app.logger.exception("랭킹 조회 실패 — 마지막 성공 값으로 대체")
-        return list(last_rows["rows"])
+        return list(_last_rows["rows"])
     with _cache_lock:
-        last_rows["rows"] = rows
+        _last_rows["rows"] = rows
     _remember_breeders(len(rows))
     return rows
 
