@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8"><style data-font-shelf>
+@font-face{font-family:"Pretendard";src:url("fonts/Pretendard-Regular.subset.1b6eb6ba.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Pretendard";src:url("fonts/Pretendard-Bold.subset.23015e23.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Hahmlet";src:url("fonts/Hahmlet-Regular.c39b21ee.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Hahmlet";src:url("fonts/Hahmlet-Bold.2700caab.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("fonts/BodoniModa-Regular.42ed019c.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("fonts/BodoniModa-Bold.7e191377.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Bodoni Moda";src:url("fonts/BodoniModa-Italic.14ae596e.woff") format("woff");font-weight:400;font-style:italic;font-display:swap}
+</style><style data-line-icons>
+/*
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+:where(svg.glyph,svg:has(>use[href^="#glyph-"])){flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+:where(svg.glyph:not([width]),svg:not([width]):has(>use[href^="#glyph-"])){width:20px}
+:where(svg.glyph:not([height]),svg:not([height]):has(>use[href^="#glyph-"])){height:20px}
+</style><script data-line-icons>(function (shapes) {
+var root = document.documentElement;
+var sheet = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+sheet.setAttribute("data-line-icons", "");
+sheet.setAttribute("aria-hidden", "true");
+sheet.style.display = "none";
+sheet.innerHTML = Object.keys(shapes).map(function (name) {
+return "\u003csymbol id='glyph-" + name + "' viewBox='0 0 24 24' fill='none'>" +
+shapes[name] + "\u003c/symbol>";
+}).join("");
+var watch = new MutationObserver(place);
+function place() {
+if (!document.body) return;
+watch.disconnect();
+root.appendChild(sheet);
+}
+watch.observe(root, { childList: true });
+place();
+document.currentScript.remove();
+})({"alert-circle":"\u003ccircle cx='12' cy='12' r='10'/>\u003cline x1='12' x2='12' y1='8' y2='12'/>\u003cline x1='12' x2='12.01' y1='16' y2='16'/>","arrow-left":"\u003cpath d='m12 19-7-7 7-7'/>\u003cpath d='M19 12H5'/>","arrow-right":"\u003cpath d='M5 12h14'/>\u003cpath d='m12 5 7 7-7 7'/>","bed":"\u003cpath d='M2 4v16'/>\u003cpath d='M2 8h18a2 2 0 0 1 2 2v10'/>\u003cpath d='M2 17h20'/>\u003cpath d='M6 8v9'/>","bell":"\u003cpath d='M10.268 21a2 2 0 0 0 3.464 0'/>\u003cpath d='M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326'/>","book":"\u003cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20'/>","bookmark":"\u003cpath d='m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z'/>","briefcase":"\u003cpath d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/>\u003crect width='20' height='14' x='2' y='6' rx='2'/>","calendar":"\u003cpath d='M8 2v4'/>\u003cpath d='M16 2v4'/>\u003crect width='18' height='18' x='3' y='4' rx='2'/>\u003cpath d='M3 10h18'/>","camera":"\u003cpath d='M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z'/>\u003ccircle cx='12' cy='13' r='3'/>","car":"\u003cpath d='M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2'/>\u003ccircle cx='7' cy='17' r='2'/>\u003cpath d='M9 17h6'/>\u003ccircle cx='17' cy='17' r='2'/>","chart-bar":"\u003cpath d='M5 21v-6'/>\u003cpath d='M12 21V3'/>\u003cpath d='M19 21V9'/>","check-circle":"\u003ccircle cx='12' cy='12' r='10'/>\u003cpath d='m9 12 2 2 4-4'/>","check":"\u003cpath d='M20 6 9 17l-5-5'/>","chevron-down":"\u003cpath d='m6 9 6 6 6-6'/>","chevron-left":"\u003cpath d='m15 18-6-6 6-6'/>","chevron-right":"\u003cpath d='m9 18 6-6-6-6'/>","chevron-up":"\u003cpath d='m18 15-6-6-6 6'/>","circle":"\u003ccircle cx='12' cy='12' r='10'/>","clock":"\u003cpath d='M12 6v6l4 2'/>\u003ccircle cx='12' cy='12' r='10'/>","cloud":"\u003cpath d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>","coffee":"\u003cpath d='M10 2v2'/>\u003cpath d='M14 2v2'/>\u003cpath d='M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1'/>\u003cpath d='M6 2v2'/>","download":"\u003cpath d='M12 15V3'/>\u003cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>\u003cpath d='m7 10 5 5 5-5'/>","droplet":"\u003cpath d='M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z'/>","dumbbell":"\u003cpath d='M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z'/>\u003cpath d='m2.5 21.5 1.4-1.4'/>\u003cpath d='m20.1 3.9 1.4-1.4'/>\u003cpath d='M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z'/>\u003cpath d='m9.6 14.4 4.8-4.8'/>","ellipsis":"\u003ccircle cx='12' cy='12' r='1'/>\u003ccircle cx='19' cy='12' r='1'/>\u003ccircle cx='5' cy='12' r='1'/>","eye":"\u003cpath d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/>\u003ccircle cx='12' cy='12' r='3'/>","filter":"\u003cpath d='M2 5h20'/>\u003cpath d='M6 12h12'/>\u003cpath d='M9 19h6'/>","flag":"\u003cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'/>","flame":"\u003cpath d='M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'/>","gift":"\u003crect x='3' y='8' width='18' height='4' rx='1'/>\u003cpath d='M12 8v13'/>\u003cpath d='M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7'/>\u003cpath d='M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5'/>","glass":"\u003cpath d='M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z'/>\u003cpath d='M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0'/>","grid":"\u003crect width='7' height='7' x='3' y='3' rx='1'/>\u003crect width='7' height='7' x='14' y='3' rx='1'/>\u003crect width='7' height='7' x='14' y='14' rx='1'/>\u003crect width='7' height='7' x='3' y='14' rx='1'/>","heart":"\u003cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/>","home":"\u003cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/>\u003cpath d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>","image":"\u003crect width='18' height='18' x='3' y='3' rx='2' ry='2'/>\u003ccircle cx='9' cy='9' r='2'/>\u003cpath d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/>","info":"\u003ccircle cx='12' cy='12' r='10'/>\u003cpath d='M12 16v-4'/>\u003cpath d='M12 8h.01'/>","leaf":"\u003cpath d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z'/>\u003cpath d='M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'/>","link":"\u003cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/>\u003cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/>","list":"\u003cpath d='M3 5h.01'/>\u003cpath d='M3 12h.01'/>\u003cpath d='M3 19h.01'/>\u003cpath d='M8 5h13'/>\u003cpath d='M8 12h13'/>\u003cpath d='M8 19h13'/>","lock":"\u003crect width='18' height='11' x='3' y='11' rx='2' ry='2'/>\u003cpath d='M7 11V7a5 5 0 0 1 10 0v4'/>","mail":"\u003cpath d='m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7'/>\u003crect x='2' y='4' width='20' height='16' rx='2'/>","map-pin":"\u003cpath d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0'/>\u003ccircle cx='12' cy='10' r='3'/>","megaphone":"\u003cpath d='M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z'/>\u003cpath d='M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14'/>\u003cpath d='M8 6v8'/>","minus":"\u003cpath d='M5 12h14'/>","moon":"\u003cpath d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>","music":"\u003cpath d='M9 18V5l12-2v13'/>\u003ccircle cx='6' cy='18' r='3'/>\u003ccircle cx='18' cy='16' r='3'/>","pause":"\u003crect x='14' y='3' width='5' height='18' rx='1'/>\u003crect x='5' y='3' width='5' height='18' rx='1'/>","pencil":"\u003cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/>\u003cpath d='m15 5 4 4'/>","phone":"\u003cpath d='M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384'/>","plane":"\u003cpath d='M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'/>","play":"\u003cpath d='M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z'/>","plus":"\u003cpath d='M5 12h14'/>\u003cpath d='M12 5v14'/>","receipt":"\u003cpath d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'/>\u003cpath d='M14 8H8'/>\u003cpath d='M16 12H8'/>\u003cpath d='M13 16H8'/>","repeat":"\u003cpath d='m17 2 4 4-4 4'/>\u003cpath d='M3 11v-1a4 4 0 0 1 4-4h14'/>\u003cpath d='m7 22-4-4 4-4'/>\u003cpath d='M21 13v1a4 4 0 0 1-4 4H3'/>","rotate-ccw":"\u003cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/>\u003cpath d='M3 3v5h5'/>","search":"\u003cpath d='m21 21-4.34-4.34'/>\u003ccircle cx='11' cy='11' r='8'/>","settings":"\u003cpath d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'/>\u003ccircle cx='12' cy='12' r='3'/>","share":"\u003cpath d='M12 2v13'/>\u003cpath d='m16 6-4-4-4 4'/>\u003cpath d='M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8'/>","shopping-bag":"\u003cpath d='M16 10a4 4 0 0 1-8 0'/>\u003cpath d='M3.103 6.034h17.794'/>\u003cpath d='M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z'/>","star":"\u003cpath d='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'/>","sun":"\u003ccircle cx='12' cy='12' r='4'/>\u003cpath d='M12 2v2'/>\u003cpath d='M12 20v2'/>\u003cpath d='m4.93 4.93 1.41 1.41'/>\u003cpath d='m17.66 17.66 1.41 1.41'/>\u003cpath d='M2 12h2'/>\u003cpath d='M20 12h2'/>\u003cpath d='m6.34 17.66-1.41 1.41'/>\u003cpath d='m19.07 4.93-1.41 1.41'/>","tag":"\u003cpath d='M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z'/>\u003ccircle cx='7.5' cy='7.5' r='.5' fill='currentColor'/>","target":"\u003ccircle cx='12' cy='12' r='10'/>\u003ccircle cx='12' cy='12' r='6'/>\u003ccircle cx='12' cy='12' r='2'/>","timer":"\u003cline x1='10' x2='14' y1='2' y2='2'/>\u003cline x1='12' x2='15' y1='14' y2='11'/>\u003ccircle cx='12' cy='14' r='8'/>","trash":"\u003cpath d='M10 11v6'/>\u003cpath d='M14 11v6'/>\u003cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/>\u003cpath d='M3 6h18'/>\u003cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/>","trending-down":"\u003cpath d='M16 17h6v-6'/>\u003cpath d='m22 17-8.5-8.5-5 5L2 7'/>","trending-up":"\u003cpath d='M16 7h6v6'/>\u003cpath d='m22 7-8.5 8.5-5-5L2 17'/>","upload":"\u003cpath d='M12 3v12'/>\u003cpath d='m17 8-5-5-5 5'/>\u003cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>","user":"\u003cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/>\u003ccircle cx='12' cy='7' r='4'/>","utensils":"\u003cpath d='M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2'/>\u003cpath d='M7 2v20'/>\u003cpath d='M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'/>","wallet":"\u003cpath d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/>\u003cpath d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/>","x":"\u003cpath d='M18 6 6 18'/>\u003cpath d='m6 6 12 12'/>"});</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f1e6" media="(prefers-color-scheme: light)">
+<title>크레 모프 유전 계산기 · 피딩앤케어</title>
+<meta name="description" content="크레스티드 게코 모프 유전 계산기 · 피딩앤케어(@feedingncare). 릴리 화이트·카푸치노·세이블·아잔틱·팬텀 교배 확률을 알 1개 기준으로 계산하고, 목표 모프 역산으로 어떤 짝을 붙일지 찾아줍니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="피딩앤케어 FEEDING &amp; CARE">
+<meta property="og:title" content="크레 모프 유전 계산기 · 피딩앤케어">
+<meta property="og:description" content="크레스티드 게코 모프 교배 확률 계산 · 목표 모프 역산. 알 1개 기준 확률과 브리딩 노트를 바로 보여줍니다.">
+<meta property="og:url" content="https://leeeee9.github.io/gecko-ranking/">
+<meta property="og:image" content="https://leeeee9.github.io/gecko-ranking/og-image.png">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="크레 모프 유전 계산기 · 피딩앤케어">
+<meta name="twitter:description" content="크레스티드 게코 모프 교배 확률 계산 · 목표 모프 역산. 알 1개 기준 확률과 브리딩 노트를 바로 보여줍니다.">
+<meta name="twitter:image" content="https://leeeee9.github.io/gecko-ranking/og-image.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root{
+    --bg:#0b0d0c;
+    --panel:#141816;
+    --panel-2:#1b201d;
+    --line:#262c28;
+    --text:#ece6d8;
+    --text-2:#b9b3a5;
+    --dim:#8b938c;
+    --gold:#c9a55f;
+    --gold-2:#e6cd97;
+    --gold-soft:rgba(201,165,95,.13);
+    --sire:#c9a55f;
+    --sire-soft:rgba(201,165,95,.14);
+    --dam:#83a892;
+    --dam-soft:rgba(131,168,146,.14);
+    --mine:#9fb0c2;
+    --mine-soft:rgba(159,176,194,.13);
+    --danger:#e08063;
+    --danger-soft:rgba(224,128,99,.11);
+    --warn:#d9a441;
+    --track:rgba(255,255,255,.07);
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+    --tab:#101311;
+    --on-ink:#141208;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f5f1e6;
+      --panel:#fffdf6;
+      --panel-2:#f0ebdc;
+      --line:#ded5c1;
+      --text:#1b201d;
+      --text-2:#4a5149;
+      --dim:#6d746a;
+      --gold:#8a6a26;
+      --gold-2:#6d5320;
+      --gold-soft:rgba(138,106,38,.10);
+      --sire:#8a6a26;
+      --sire-soft:rgba(138,106,38,.11);
+      --dam:#4d7a62;
+      --dam-soft:rgba(77,122,98,.12);
+      --mine:#4a6480;
+      --mine-soft:rgba(74,100,128,.11);
+      --danger:#a9412a;
+      --danger-soft:rgba(169,65,42,.08);
+      --warn:#8a6316;
+      --track:rgba(27,32,29,.10);
+      --shadow:0 8px 24px rgba(60,50,30,.10);
+      --tab:#fffdf6;
+      --on-ink:#fffdf6;
+    }
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  [hidden]{display:none !important}
+  body{
+    margin:0;
+    background:
+      radial-gradient(120% 60% at 50% -10%, var(--gold-soft), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",system-ui,sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    letter-spacing:-0.012em;
+    padding-bottom:calc(30px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font-family:inherit;letter-spacing:inherit;cursor:pointer}
+  h1,h2,h3,p,ul,ol,figure{margin:0}
+  ul,ol{list-style:none;padding:0}
+  b,strong{font-weight:700}
+  .app{max-width:640px;margin:0 auto;padding:0 16px}
+
+  /* ---------- header ---------- */
+  .top{display:flex;align-items:flex-start;gap:11px;padding:20px 0 13px;border-bottom:1px solid var(--line)}
+  .mark{width:38px;height:38px;flex:0 0 38px;color:var(--gold);margin-top:2px}
+  .titles{min-width:0}
+  .brand{margin:0;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:700}
+  h1{margin:3px 0 0;font-family:Hahmlet,"Nanum Myeongjo",serif;font-size:20px;line-height:1.24;font-weight:700;letter-spacing:-0.03em}
+  h1 span{color:var(--text)}
+  .edition{margin-left:auto;flex:0 0 auto;font-size:8.5px;letter-spacing:.2em;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:4px 5px;line-height:1.35;text-align:center;font-weight:600}
+  .lede{font-size:12px;color:var(--dim);line-height:1.55;padding:11px 0 0}
+  .lede b{color:var(--text-2);font-weight:600}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:4px;margin:14px 0 0}
+  .tabs button{flex:1 1 0;min-width:0;height:40px;border:0;border-radius:10px;background:transparent;color:var(--dim);font-size:12.5px;font-weight:700;letter-spacing:-0.02em;transition:background .15s,color .15s}
+  .tabs button[aria-selected="true"]{background:var(--gold-soft);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+  .tabs button:active{transform:translateY(1px)}
+
+  /* ---------- presets ---------- */
+  .presetbar{display:flex;align-items:center;gap:8px;margin:0 -16px;padding:11px 16px 13px;overflow-x:auto;scrollbar-width:none}
+  .presetbar::-webkit-scrollbar{display:none}
+  .preset{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:11px;padding:7px 11px;display:flex;flex-direction:column;gap:0;align-items:flex-start;min-height:44px;justify-content:center;transition:border-color .15s}
+  .preset:active{transform:translateY(1px)}
+  .preset small{display:block;font-size:9px;font-weight:600;color:var(--dim);letter-spacing:.01em;margin-top:1px}
+  .preset.danger{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+  .preset.danger small{color:var(--danger);opacity:.8}
+  .reset{flex:0 0 auto;border:1px dashed var(--line);background:transparent;color:var(--dim);border-radius:11px;min-height:44px;padding:0 11px;font-size:11px;font-weight:600}
+
+  /* ---------- parents ---------- */
+  .pcard{position:relative;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:11px 12px 10px;margin-bottom:9px;overflow:hidden}
+  .pcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--side-color)}
+  .pcard[data-side="sire"]{--side-color:var(--sire);--side-soft:var(--sire-soft)}
+  .pcard[data-side="dam"]{--side-color:var(--dam);--side-soft:var(--dam-soft)}
+  .pcard[data-side="mine"]{--side-color:var(--mine);--side-soft:var(--mine-soft);margin-bottom:0;margin-top:9px}
+  .phead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .psex{font-family:Hahmlet,serif;font-size:14px;font-weight:700;color:var(--side-color);background:var(--side-soft);border-radius:6px;padding:1px 8px 0}
+  .pen{font-size:9px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;font-weight:600}
+  .psum{margin-left:auto;font-size:10.5px;color:var(--side-color);font-weight:600;max-width:58%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .trow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:8px 0;border-top:1px solid var(--line)}
+  .trow:first-child{border-top:0;padding-top:6px}
+  .trow.stack{grid-template-columns:minmax(0,1fr)}
+  .tlabel{display:flex;flex-direction:column;min-width:0}
+  .tname{font-size:12px;font-weight:700;letter-spacing:-0.01em}
+  .ttag{font-size:8.5px;color:var(--dim);font-weight:500;letter-spacing:0;margin-top:1px}
+  .seg{display:flex;background:var(--panel-2);border-radius:8px;padding:2px;gap:2px;border:1px solid transparent}
+  .seg button{border:0;background:transparent;color:var(--dim);font-size:10.5px;font-weight:700;padding:0 9px;height:28px;border-radius:6px;white-space:nowrap;transition:background .12s,color .12s}
+  .seg button.on{background:var(--side-color);color:var(--on-ink)}
+  .seg button.on[data-v="0"]{background:var(--line);color:var(--text)}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .chips.col{flex-direction:column;align-items:flex-start}
+  .chiprow{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .chipnote{font-size:8px;letter-spacing:.04em;color:var(--dim);font-weight:700;width:26px;flex:0 0 26px}
+  .chip{border:1px solid var(--line);background:var(--panel-2);color:var(--dim);border-radius:7px;padding:0 8px;height:30px;font-size:10.5px;font-weight:700;white-space:nowrap;transition:background .12s,color .12s,border-color .12s}
+  .chip.on{background:var(--side-color);border-color:var(--side-color);color:var(--on-ink)}
+  .chip.on[data-v="+/+"]{background:var(--line);border-color:var(--line);color:var(--text)}
+  .chip.on.risk{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+  .poly{border-top:1px solid var(--line);padding-top:9px;margin-top:1px}
+  .plabel{display:flex;align-items:baseline;gap:6px}
+  .plabel b{font-size:11.5px;font-weight:700}
+  .plabel span{font-size:8.5px;color:var(--dim);font-weight:500}
+  .poly .chip{height:27px;font-size:10px;padding:0 7px;border-radius:6px}
+  .poly .chip.on{background:var(--side-soft);border-color:var(--side-color);color:var(--side-color)}
+
+  /* ---------- result ---------- */
+  .result{border:1px solid var(--line);border-radius:16px;background:linear-gradient(175deg,var(--panel-2),var(--panel) 55%);padding:14px 14px 13px;margin-top:2px;box-shadow:var(--shadow)}
+  .rhead{display:flex;align-items:center;gap:8px}
+  .rhead h2{font-family:Hahmlet,serif;font-size:15px;font-weight:700;letter-spacing:-0.02em}
+  .per{font-size:9px;letter-spacing:.1em;color:var(--dim);font-weight:600;text-transform:uppercase}
+  .switch{margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:999px;height:26px;padding:0 9px;font-size:9.5px;font-weight:700;white-space:nowrap}
+  .switch[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+  .pairline{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11px;font-weight:600;color:var(--text-2);flex-wrap:wrap}
+  .pairline i{font-style:normal;color:var(--dim);font-size:10px}
+  .sire-t{color:var(--sire)}
+  .dam-t{color:var(--dam)}
+
+  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:9px 0 11px;margin-top:2px;border-bottom:1px solid var(--line)}
+  .hero-name{font-family:Hahmlet,serif;font-size:21px;font-weight:700;line-height:1.2;letter-spacing:-0.03em;min-width:0;word-break:keep-all}
+  .hero-sub{display:block;font-family:Pretendard,sans-serif;font-size:9.5px;font-weight:600;color:var(--dim);letter-spacing:0;margin-top:4px}
+  .hero-pct{font-family:"Bodoni Moda",Didot,serif;font-size:44px;line-height:.82;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .hero-pct .u{font-size:16px;margin-left:1px;vertical-align:super}
+
+  .banner{margin-top:11px;border-left:3px solid var(--danger);background:var(--danger-soft);border-radius:0 9px 9px 0;padding:8px 10px;font-size:10.5px;line-height:1.5;color:var(--text-2)}
+  .banner b{color:var(--danger);display:block;font-size:10.5px;margin-bottom:2px;letter-spacing:.01em}
+  .banner b.warn{color:var(--warn)}
+  .banner p+p{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}
+  .alts{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .banner .alts>b{color:var(--gold);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;margin-bottom:5px}
+  .altbtn{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:7px 9px;margin-top:5px;color:var(--text)}
+  .altbtn:active{transform:translateY(1px)}
+  .altbtn .altpair{display:block;font-size:11px;font-weight:700;color:var(--text);line-height:1.35;word-break:keep-all}
+  .banner .altbtn .altmeta{display:block;font-size:9.5px;color:var(--dim)}
+  .banner .altbtn .altmeta b{display:inline;color:var(--dam);font-size:9.5px;margin:0}
+
+  .bars{margin-top:4px}
+  .brow{padding:9px 0;border-bottom:1px solid var(--line)}
+  .brow:last-child{border-bottom:0}
+  .btop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .bn{font-size:12px;font-weight:700;letter-spacing:-0.01em;min-width:0;word-break:keep-all}
+  .bp{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700;color:var(--gold);flex:0 0 auto}
+  .bar{height:5px;background:var(--track);border-radius:3px;margin:5px 0 4px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-2));transition:width .4s cubic-bezier(.2,.7,.2,1)}
+  .brow.risk .bar i{background:linear-gradient(90deg,#8a4b3c,var(--danger))}
+  .brow.lethal .bar i{background:repeating-linear-gradient(90deg,var(--danger) 0 5px,rgba(0,0,0,0) 5px 9px)}
+  .bmeta{display:flex;flex-wrap:wrap;gap:4px;font-size:9.5px;color:var(--dim);align-items:center}
+  .tagx{border:1px solid var(--line);border-radius:4px;padding:0 4px;height:15px;line-height:14px;font-size:8.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+  .tagx.risk{color:var(--danger);border-color:var(--danger);background:var(--danger-soft)}
+  .tagx.watch{color:var(--warn);border-color:var(--warn)}
+  .tagx.het{color:var(--text-2);border-color:var(--line)}
+  .tagx.safe{color:var(--dam);border-color:var(--dam);background:var(--dam-soft)}
+  .more{width:100%;margin-top:8px;border:1px dashed var(--line);background:transparent;color:var(--dim);border-radius:9px;height:32px;font-size:10.5px;font-weight:700}
+  .fineprint{font-size:9.5px;color:var(--dim);line-height:1.55;margin-top:9px}
+
+  .sharebar{display:flex;gap:6px;margin-top:11px}
+  .sharebar button{flex:1 1 auto;min-width:0;height:42px;border-radius:10px;border:1px solid var(--gold);background:var(--gold-soft);color:var(--gold);font-size:11.5px;font-weight:700}
+  .sharebar button:active{transform:translateY(1px)}
+  .sharefoot{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+  .fmt{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;margin-right:auto}
+  .fmt button{border:0;background:transparent;color:var(--dim);font-size:10px;font-weight:700;height:26px;padding:0 8px;border-radius:6px;white-space:nowrap}
+  .fmt button.on{background:var(--gold-soft);color:var(--gold)}
+  .ghost{height:30px;padding:0 10px;font-size:10px;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:8px;font-weight:700;white-space:nowrap}
+
+  /* ---------- reverse ---------- */
+  .rlede{font-size:12px;color:var(--dim);line-height:1.6;padding:12px 0 0}
+  .rlede b{color:var(--text-2);font-weight:600}
+  .revwrap{margin-top:2px}
+  .rp{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;margin-top:10px}
+  .rlabel{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:800;margin-bottom:9px}
+  .rlab-opt{font-size:8.5px;letter-spacing:.04em;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;height:15px;line-height:13px;font-weight:600;text-transform:none}
+  .tgrid{display:flex;flex-wrap:wrap;gap:5px}
+  .tchip{border:1px solid var(--line);background:var(--panel-2);color:var(--text-2);border-radius:8px;min-height:34px;padding:0 9px;font-size:11px;font-weight:700;letter-spacing:-0.01em;white-space:nowrap;transition:background .12s,color .12s,border-color .12s}
+  .tchip:active{transform:translateY(1px)}
+  .tchip.on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+  .tchip.risk{color:var(--text-2)}
+  .tchip.risk::after{content:"⚠";margin-left:4px;font-size:9px;color:var(--danger)}
+  .tchip.risk.on{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+  .rnote{font-size:9.5px;color:var(--danger);line-height:1.5;margin-top:8px}
+  .rnote:empty{display:none}
+  .mineToggle{width:100%;height:40px;border:1px dashed var(--line);background:transparent;color:var(--text-2);border-radius:9px;font-size:11.5px;font-weight:700}
+  .mineToggle[aria-pressed="true"]{border-style:solid;border-color:var(--mine);color:var(--mine);background:var(--mine-soft)}
+  .rhead{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+  .rhead h3{font-family:Hahmlet,serif;font-size:14px;font-weight:700;letter-spacing:-0.02em}
+  .rhead span{margin-left:auto;font-size:9.5px;color:var(--dim);font-weight:600;text-align:right}
+  .rempty{font-size:11px;color:var(--dim);line-height:1.65;padding:9px 0 2px}
+  .rcard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:11px;padding:10px 11px;margin-top:8px;color:var(--text)}
+  .rcard:active{transform:translateY(1px)}
+  .rcard.watch{border-color:rgba(217,164,65,.42)}
+  .rcard.danger{border-color:rgba(224,128,99,.45);background:var(--danger-soft)}
+  .rc-top{display:flex;align-items:baseline;gap:8px}
+  .rc-pair{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;line-height:1.4;word-break:keep-all}
+  .rc-pct{flex:0 0 auto;font-family:"Bodoni Moda",Didot,serif;font-size:17px;font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums}
+  .rcard.danger .rc-pct{color:var(--danger)}
+  .rcard .bar{display:block;margin:7px 0 5px}
+  .rc-meta{display:block;font-size:10px;color:var(--dim);line-height:1.5;word-break:keep-all}
+  .rc-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .rc-alt{display:block;margin-top:7px;padding-top:6px;border-top:1px dashed rgba(224,128,99,.35);font-size:10px;color:var(--text-2);line-height:1.45;word-break:keep-all}
+  .rc-alt b{color:var(--gold);font-weight:700}
+  .rc-alt em{font-style:normal;color:var(--dim)}
+  .dangerwrap{border-color:rgba(224,128,99,.35)}
+  .dangerwrap .rlabel{color:var(--danger)}
+  .rwarn{font-size:10px;color:var(--text-2);line-height:1.6;margin:4px 0 2px}
+
+  /* ---------- consult ---------- */
+  .consult{display:flex;align-items:center;gap:10px;margin-top:20px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:11px 12px;text-decoration:none;color:inherit}
+  .consult:active{transform:translateY(1px)}
+  .c-ic{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;letter-spacing:.02em}
+  .c-tx{display:flex;flex-direction:column;min-width:0}
+  .consult b{font-size:12px;font-weight:700}
+  .consult em{font-style:normal;font-size:10px;color:var(--dim);margin-top:1px;line-height:1.4}
+  .c-go{margin-left:auto;color:var(--dim);font-size:13px;flex:0 0 auto}
+
+  /* ---------- punnett ---------- */
+  details.pmx{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}
+  details.pmx summary{list-style:none;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--text-2);min-height:24px}
+  details.pmx summary::-webkit-details-marker{display:none}
+  details.pmx summary::after{content:"⌄";margin-left:auto;color:var(--dim);font-size:13px;transition:transform .2s}
+  details.pmx[open] summary::after{transform:rotate(180deg)}
+  .loc{margin-top:11px}
+  .loc-h{display:flex;align-items:baseline;gap:6px;margin-bottom:5px}
+  .loc-h h3{font-size:10.5px;font-weight:700}
+  .loc-h span{font-size:8.5px;color:var(--dim)}
+  .pgrid{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+  .pgrid>*{font-size:9px;line-height:1.25;text-align:center;padding:4px 2px;border-radius:4px;background:var(--panel-2);color:var(--text-2)}
+  .pgrid .hd{background:transparent;color:var(--dim);font-weight:700;font-size:8.5px}
+  .pgrid .corner{background:transparent;color:var(--dim);font-size:7.5px;text-align:left;padding-left:1px}
+  .pgrid .cell b{display:block;font-size:8px;font-weight:600;color:var(--dim);margin-top:1px}
+  .pgrid .cell.danger{background:var(--danger-soft);color:var(--danger)}
+  .pgrid .cell.danger b{color:var(--danger);opacity:.8}
+  .pgrid .cell.lethal{background:var(--danger-soft);color:var(--danger);text-decoration:line-through}
+  .pgrid .cell.watch{background:var(--gold-soft);color:var(--gold)}
+
+  /* ---------- notes ---------- */
+  .sect{display:flex;align-items:center;gap:9px;font-family:Hahmlet,serif;font-size:15px;font-weight:700;letter-spacing:-0.02em;margin:24px 0 2px}
+  .sect::after{content:"";flex:1;height:1px;background:var(--line)}
+  .note{padding:10px 0;border-bottom:1px solid var(--line)}
+  .note:last-child{border-bottom:0}
+  .note h3{font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;margin-bottom:3px;color:var(--text)}
+  .note h3::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold);flex:0 0 5px}
+  .note.danger h3{color:var(--danger)}
+  .note.danger h3::before{background:var(--danger)}
+  .note.warn h3{color:var(--warn)}
+  .note.warn h3::before{background:var(--warn)}
+  .note p{font-size:11px;line-height:1.6;color:var(--text-2);word-break:keep-all}
+
+  /* ---------- model ---------- */
+  details.model{margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px}
+  details.model summary{list-style:none;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--text-2);padding:12px 0;min-height:44px}
+  details.model summary::-webkit-details-marker{display:none}
+  details.model summary::after{content:"＋";margin-left:auto;color:var(--dim);font-size:12px}
+  details.model[open] summary::after{content:"−"}
+  .model-body{padding:0 0 13px;border-top:1px solid var(--line)}
+  .model-body h4{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:12px 0 4px}
+  .model-body p,.model-body li{font-size:10.5px;line-height:1.65;color:var(--text-2)}
+  .model-body li{padding-left:11px;position:relative}
+  .model-body li::before{content:"·";position:absolute;left:2px;color:var(--dim)}
+  .model-body a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-soft)}
+  .model-body .caveat{background:var(--panel-2);border-radius:7px;padding:8px 9px;margin-top:6px}
+
+  .gear-sec{margin:16px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+  .gear-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .gear-title{font-size:12px;font-weight:800;color:var(--text);letter-spacing:-.01em}
+  .gear-sub{font-size:10px;color:var(--gold);font-weight:700}
+  .gear-list{display:grid;gap:7px}
+  .gear-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;background:var(--panel-2);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:border-color .15s}
+  .gear-item:active{border-color:var(--gold)}
+  .gear-meta{min-width:0}
+  .gear-name{font-size:11.5px;font-weight:700;color:var(--text);line-height:1.35}
+  .gear-desc{font-size:10px;color:var(--dim);margin-top:2px}
+  .gear-cta{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--gold);white-space:nowrap}
+  .gear-note{margin-top:8px;font-size:9.5px;color:var(--dim);line-height:1.45}
+
+  .foot{margin:22px 0 6px;padding-top:13px;border-top:1px solid var(--line);font-size:9.5px;line-height:1.7;color:var(--dim)}
+  .foot b{color:var(--text-2)}
+
+  /* ---------- floating jump ---------- */
+  .pill{position:fixed;left:50%;bottom:calc(13px + env(safe-area-inset-bottom));transform:translate(-50%,180%);z-index:30;border:1px solid var(--gold);background:var(--tab);color:var(--gold);border-radius:999px;padding:9px 14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow);transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .2s;opacity:0;pointer-events:none;max-width:calc(100% - 32px)}
+  .pill.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+  .pill em{font-style:normal;font-family:"Bodoni Moda",serif;font-size:13px;font-variant-numeric:tabular-nums}
+
+  .toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--text);color:var(--bg);border-radius:8px;padding:7px 12px;font-size:11px;font-weight:700;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- wide ---------- */
+  @media (min-width:820px){
+    body{font-size:15px}
+    .app{max-width:1080px;padding:0 26px}
+    .top{padding-top:28px}
+    h1{font-size:25px}
+    .lede{font-size:13px;max-width:60ch}
+    .tabs{max-width:420px;margin-top:16px}
+    .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:24px;align-items:start}
+    .result{position:sticky;top:16px;margin-top:0;padding:18px}
+    .hero-name{font-size:24px}
+    .hero-pct{font-size:52px}
+    .presetbar{margin:0;padding-left:0;padding-right:0}
+    .pill{display:none}
+    .note p{font-size:11.5px}
+    .revwrap{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:24px;align-items:start}
+    .revask{position:sticky;top:16px}
+    .revres .rp:first-child{margin-top:10px}
+  }
+</style>
+
+<script>
+/* 피딩앤케어 크레 모프 계산기 — 첫 방문 기본값 (Pickle 미니앱 저장 상태와 동일) */
+(function () {
+  try {
+    var seed = {"cre.dam.axan": "0", "cre.dam.complex": "+/+", "cre.dam.lilly": "0", "cre.dam.phantom": "0", "cre.dam.poly.dal": "0", "cre.dam.poly.har": "0", "cre.dam.poly.pin": "0", "cre.dam.poly.red": "0", "cre.dam.poly.tri": "0", "cre.sire.axan": "0", "cre.sire.complex": "+/+", "cre.sire.lilly": "1", "cre.sire.phantom": "0", "cre.sire.poly.dal": "0", "cre.sire.poly.har": "0", "cre.sire.poly.pin": "0", "cre.sire.poly.red": "0", "cre.sire.poly.tri": "0"};
+    for (var k in seed) {
+      if (Object.prototype.hasOwnProperty.call(seed, k) && window.localStorage.getItem(k) === null) {
+        window.localStorage.setItem(k, seed[k]);
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<noscript><p style="margin:0;padding:14px 16px;background:#141816;color:#ece6d8;font:600 14px/1.5 sans-serif;text-align:center">이 계산기는 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜고 새로고침해 주세요.</p></noscript>
+
+<div class="app">
+
+  <header class="top">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="3.6" y="3.6" width="32.8" height="32.8" rx="5" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".5"/>
+      <path d="M20 3.6v32.8M3.6 20h32.8" stroke="currentColor" stroke-width="1" opacity=".3"/>
+      <rect x="21.2" y="21.2" width="14" height="14" rx="1.5" fill="currentColor" opacity=".92"/>
+      <rect x="4.8" y="4.8" width="7" height="7" rx="1" fill="currentColor" opacity=".55"/>
+    </svg>
+    <div class="titles">
+      <p class="brand">@feedingncare</p>
+      <h1>크레스티드 게코<br><span>모프 유전 계산기</span></h1>
+    </div>
+    <span class="edition">GEN<br>LAB</span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="계산 모드">
+    <button type="button" role="tab" id="tabPair" data-view="pair" aria-selected="true" aria-controls="viewPair">자손 계산</button>
+    <button type="button" role="tab" id="tabRev" data-view="reverse" aria-selected="false" aria-controls="viewReverse">목표 모프 역산</button>
+  </nav>
+
+  <section id="viewPair" role="tabpanel" aria-labelledby="tabPair">
+
+    <p class="lede">부·모 모프를 고르면 <b>알 1개 기준</b> 확률이 바로 계산됩니다. 멘델 형질만 %로, 다인자는 경향으로 나눠 보여줍니다.</p>
+
+    <div class="presetbar" id="presetbar" role="group" aria-label="인기 조합"></div>
+
+    <div class="grid">
+      <div class="parents">
+        <div class="pcard" data-side="sire">
+          <div class="phead"><span class="psex">부</span><span class="pen">Sire</span><span class="psum" data-sum="sire">노멀</span></div>
+          <div data-rows="sire"></div>
+        </div>
+        <div class="pcard" data-side="dam">
+          <div class="phead"><span class="psex">모</span><span class="pen">Dam</span><span class="psum" data-sum="dam">노멀</span></div>
+          <div data-rows="dam"></div>
+        </div>
+      </div>
+
+      <section class="result" id="result" aria-live="polite">
+        <div class="rhead">
+          <h2>예상 결과</h2>
+          <span class="per">per egg</span>
+          <button class="switch" id="viableBtn" aria-pressed="false">치사 제외</button>
+        </div>
+        <div class="pairline">
+          <span class="sire-t" id="pairSire">릴리 화이트</span><i>×</i><span class="dam-t" id="pairDam">노멀</span>
+        </div>
+        <div class="hero">
+          <div>
+            <div class="hero-name" id="heroName">릴리 화이트</div>
+            <span class="hero-sub" id="heroSub">가장 많이 나오는 결과</span>
+          </div>
+          <div class="hero-pct"><span id="heroPct">50</span><span class="u">%</span></div>
+        </div>
+        <div id="banner"></div>
+        <ol class="bars" id="bars"></ol>
+        <button class="more" id="moreBtn" hidden></button>
+        <p class="fineprint">확률은 개체 1마리(알 1개) 기준 기대값입니다. 크레는 보통 2개씩 산란하므로 한 클러치의 실제 결과는 크게 흔들릴 수 있습니다.</p>
+
+        <div class="sharebar">
+          <button id="cardBtn">📸 결과 카드 이미지 저장</button>
+        </div>
+        <div class="sharefoot">
+          <div class="fmt" role="group" aria-label="카드 비율">
+            <button type="button" data-fmt="feed" aria-pressed="true">피드 4:5</button>
+            <button type="button" data-fmt="story" aria-pressed="false">스토리 9:16</button>
+          </div>
+          <button class="ghost" id="saveBtn">TXT 저장</button>
+          <button class="ghost" id="resetBtn">초기화</button>
+        </div>
+
+        <details class="pmx" id="pmx">
+          <summary>좌위별 분해 · 퍼넷 사각형</summary>
+          <div id="loci"></div>
+        </details>
+      </section>
+    </div>
+
+    <h2 class="sect">브리딩 노트</h2>
+    <ul id="notes"></ul>
+  </section>
+
+  <section id="viewReverse" role="tabpanel" aria-labelledby="tabRev" hidden>
+    <p class="rlede">원하는 <b>자손 모프</b>를 고르면 어떤 짝을 붙여야 하는지 확률순으로 보여줍니다. 치사·기형 위험이 있는 조합은 아래로 따로 빼고, 대신 붙일 조합을 함께 알려드립니다.</p>
+
+    <div class="revwrap">
+      <div class="revask">
+        <div class="rp">
+          <div class="rlabel">1 · 목표 모프</div>
+          <div class="tgrid" id="targetGrid" role="group" aria-label="목표 모프"></div>
+          <p class="rnote" id="targetNote"></p>
+        </div>
+
+        <div class="rp">
+          <div class="rlabel">2 · 내가 가진 개체 <span class="rlab-opt">선택</span></div>
+          <button type="button" class="mineToggle" id="mineToggle" aria-pressed="false">내 개체 모프 지정하기</button>
+          <div id="mineBody" hidden>
+            <div class="pcard" data-side="mine" id="mineCard">
+              <div class="phead"><span class="psex">내</span><span class="pen">My gecko</span><span class="psum" data-sum="mine">노멀</span></div>
+              <div data-rows="mine"></div>
+            </div>
+            <p class="fineprint">성별은 유전 계산에 영향을 주지 않습니다. 모프만 맞게 넣으면 됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="revres" id="revOut"></div>
+    </div>
+  </section>
+
+  <a class="consult" href="https://www.instagram.com/feedingncare/" target="_blank" rel="noopener">
+    <span class="c-ic">IG</span>
+    <span class="c-tx">
+      <b>@feedingncare 인스타그램</b>
+      <em>짝/브리딩 문의 · 실제 개체 조합 상담</em>
+    </span>
+    <span class="c-go" aria-hidden="true">↗</span>
+  </a>
+
+  <details class="model">
+    <summary>계산 모델 · 근거 · 확정되지 않은 부분</summary>
+    <div class="model-body">
+      <h4>좌위 1 — Lilly White</h4>
+      <p>불완전 우성이며 카푸치노·세이블과 <b>다른 좌위</b>입니다. LW/+ 는 릴리 화이트, LW/LW(슈퍼)는 부화하지 않거나 수일 내 사망하는 것으로 보고됩니다. 그래서 릴리 × 릴리는 알의 25%가 치사이며, 살아 나온 개체만 보면 릴리 66.7% · 노멀 33.3%입니다.</p>
+
+      <h4>좌위 2 — 카푸치노 · 세이블 (복합 좌위)</h4>
+      <p>카푸치노(CAPP)와 세이블(SA)은 <b>같은 좌위의 대립유전자</b>로 계산합니다. 한 개체는 이 좌위에 대립유전자를 2개까지만 가지므로, 슈퍼 카푸치노(CAPP/CAPP)는 세이블을 함께 가질 수 없고 카푸 × 세이블에서 슈퍼가 나오지 않습니다. 릴리 화이트는 이 좌위와 별개입니다 — 소락(릴리 + 슈퍼 카푸치노)이 실제로 부화한 사례가 이를 뒷받침합니다.</p>
+      <ul>
+        <li>+/+ 노멀 · +/CAPP 카푸치노 · +/SA 세이블</li>
+        <li>CAPP/CAPP 슈퍼 카푸치노 · SA/SA 슈퍼 세이블 · CAPP/SA 루왁</li>
+        <li>릴리 화이트와 겹치면 → 프라푸치노(+LW +CAPP), 릴리 세이블(+LW +SA), 소락(+LW +Super Cappuccino)</li>
+      </ul>
+
+      <h4>좌위 3·4 — 아잔틱 · 팬텀</h4>
+      <p>둘 다 <b>단순 열성</b>입니다. 두 카피에서만 비주얼로 발현되고, 한 카피(Het)는 표현형이 정상입니다. Het × Het 에서 비주얼이 25%, 정상 표현형 개체 중 보인자일 조건부 확률이 2/3 이므로 <b>66% Pos Het</b>으로 표기합니다. 한쪽만 Het이면 50% Pos Het, 비주얼 × 노멀이면 자손 전부 100% Het입니다.</p>
+
+      <h4>다인자 — 계산하지 않습니다</h4>
+      <p>핀스트라이프 · 익스트림 할리퀸 · 트라이컬러 · 달마시안 · 레드/다크 베이스는 여러 유전자가 누적되는 형질로, 멘델 비율이 없습니다. 이 계산기는 이들에 <b>어떤 %도 부여하지 않고</b> 부모 조합에 따른 발현 경향만 안내합니다.</p>
+
+      <h4>목표 모프 역산은 어떻게 계산하나</h4>
+      <p>가능한 부모 유전자형 108종을 전부 조합해(동일 조합 중복 제외) 목표 모프가 나올 확률을 구하고, 확률순으로 줄을 세웁니다. 치사·기형 위험 결과가 섞이는 조합은 <b>안전 조합 뒤로 분리</b>하고, 슈퍼·루왁처럼 개체 자체가 위험 보고된 부모는 따로 표시합니다. 같은 결과 분포를 내는 조합은 더 흔한 부모 쪽만 남깁니다.</p>
+
+      <h4>확정되지 않은 부분 (솔직한 한계)</h4>
+      <div class="caveat">
+        <ul>
+          <li>카푸치노·세이블·하이웨이가 한 좌위라는 모델은 브리더 교배 결과에서 나온 것이며 DNA로 확인된 것은 아닙니다.</li>
+          <li>슈퍼 카푸치노·소락·루왁·슈퍼 세이블은 2026-09-08 브리더 PSA(v1.2)에서 대개 2년 내 치사로 보고되어, 이 계산기는 해당 결과에 경고를 붙입니다. 학술 논문으로 검증된 내용은 아닙니다.</li>
+          <li>세이블은 아직 "확인 중"으로 분류하는 자료도 있어, 세이블 관련 비율은 확정값이 아닌 모델값으로 보세요.</li>
+          <li>하이웨이는 같은 좌위로 추정되지만 교배 비율 자료가 부족해 계산기에서 제외했습니다.</li>
+          <li>클러치 표본이 작아 실제 결과는 확률과 크게 벌어질 수 있습니다.</li>
+        </ul>
+      </div>
+
+      <h4>출처</h4>
+      <ul>
+        <li><a href="https://lmreptiles.com/fg-scapppsa/" target="_blank" rel="noopener">lmreptiles.com</a> — Foundation Genetics: 카푸치노/세이블/하이웨이 대립유전자 복합체, Super Cappuccino PSA v1.2 (2026-09-08)</li>
+        <li><a href="https://geckinspect.com/GeneticsGuide" target="_blank" rel="noopener">geckinspect.com</a> — 유전 가이드: 프라푸치노 정의, 아잔틱 열성, 팬텀 열성, 다인자 % 미산출 원칙</li>
+        <li><a href="https://acreptiles.com" target="_blank" rel="noopener">acreptiles.com</a> — 팬텀 열성 유전 (원 명명자 AC Reptiles)</li>
+        <li><a href="https://www.gecktopia.com/morphs/sable" target="_blank" rel="noopener">gecktopia.com</a> — 세이블 불완전 우성, 루왁 정리</li>
+        <li><a href="https://methodnoirexotics.com/axanthic-crested-gecko-genetics/" target="_blank" rel="noopener">methodnoirexotics.com</a> — 아잔틱 열성, 66% / 50% Pos Het 기준</li>
+      </ul>
+    </div>
+  </details>
+
+  <section class="gear-sec" aria-label="브리딩 필수 소모품">
+    <div class="gear-head">
+      <div class="gear-title">🥚 브리딩·사육 필수 소모품 (직구 가성비)</div>
+      <div class="gear-sub">실사용 추천 3종</div>
+    </div>
+    <div class="gear-list">
+      <a class="gear-item" href="https://s.click.aliexpress.com/e/_c33FFF8N" target="_blank" rel="noopener">
+        <div class="gear-meta">
+          <div class="gear-name">미니 LCD 디지털 온습도계</div>
+          <div class="gear-desc">약 ₩2,460 · 2,000+ 판매 · 사육통마다 1개씩</div>
+        </div>
+        <div class="gear-cta">보러가기 →</div>
+      </a>
+      <a class="gear-item" href="https://s.click.aliexpress.com/e/_c38INlOv" target="_blank" rel="noopener">
+        <div class="gear-meta">
+          <div class="gear-name">스테인리스 핀셋 2종 세트 (직선+곡선)</div>
+          <div class="gear-desc">약 ₩6,740 (50% 할인) · 충식/청소 필수</div>
+        </div>
+        <div class="gear-cta">보러가기 →</div>
+      </a>
+      <a class="gear-item" href="https://s.click.aliexpress.com/e/_c3jNusId" target="_blank" rel="noopener">
+        <div class="gear-meta">
+          <div class="gear-name">파충류 16칸 부화통 (해칭박스)</div>
+          <div class="gear-desc">약 ₩4,134 · 산란 후 알 관리용</div>
+        </div>
+        <div class="gear-cta">보러가기 →</div>
+      </a>
+    </div>
+    <div class="gear-note">※ 제휴 링크를 통해 구매 시 채널 운영에 소정의 수수료가 지급됩니다.</div>
+  </section>
+
+  <div class="foot">
+    <b>피딩앤케어 FEEDING &amp; CARE</b> · @feedingncare<br>
+    교육·교배 설계 참고용입니다. 확률은 기대값이며 개체의 건강·형질을 보장하지 않습니다. 실제 교배 전에는 계보와 개체 상태를 함께 확인하세요.
+  </div>
+</div>
+
+<canvas id="cardCanvas" width="1080" height="1350" aria-hidden="true" style="position:absolute;left:-99999px;top:0"></canvas>
+<button class="pill" id="pill"><em id="pillPct">50%</em><span id="pillName">릴리 화이트</span> 결과 보기</button>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   CRE Morph Genetics Engine  ·  피딩앤케어(@feedingncare)
+   =========================================================================
+   모델 근거 (2026-12 검증):
+   - Lilly White: 불완전 우성, 동형(LW/LW) 치사 — 별도 좌위
+   - Cappuccino · Sable (· Highway): 같은 좌위의 대립유전자 복합체
+       +/CAPP = 카푸치노, +/SA = 세이블, CAPP/SA = 루왁,
+       CAPP/CAPP = 슈퍼 카푸치노, SA/SA = 슈퍼 세이블
+       => 한 개체는 이 좌위에 대립유전자를 2개까지만 가질 수 있음
+   - Axanthic, Phantom: 단순 열성 (0/1/2 카피)
+   - 다인자(Polygenic) 형질은 확률 계산 대상이 아님
+   ========================================================================= */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.CRE = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------- 카푸치노 · 세이블 복합 좌위 ---------- */
+  var CX_ORDER = ['+', 'CAPP', 'SA'];
+  var CX_STATES = ['+/+', '+/CAPP', '+/SA', 'CAPP/CAPP', 'CAPP/SA', 'SA/SA'];
+  var CX_LABEL = {
+    '+/+': '노멀',
+    '+/CAPP': '카푸치노',
+    '+/SA': '세이블',
+    'CAPP/CAPP': '슈퍼 카푸치노',
+    'CAPP/SA': '루왁',
+    'SA/SA': '슈퍼 세이블'
+  };
+  var CX_ALLELE_LABEL = { '+': '+', CAPP: '카푸', SA: '세이블' };
+
+  function canonCx(state) {
+    var raw = String(state == null ? '+/+' : state).split('/');
+    if (raw.length !== 2) return '+/+';
+    if (CX_ORDER.indexOf(raw[0]) < 0 || CX_ORDER.indexOf(raw[1]) < 0) return '+/+';
+    raw.sort(function (a, b) { return CX_ORDER.indexOf(a) - CX_ORDER.indexOf(b); });
+    return raw[0] + '/' + raw[1];
+  }
+
+  function normParent(p) {
+    p = p || {};
+    var lilly = p.lilly === 1 || p.lilly === '1' ? 1 : 0;
+    var axan = [0, 1, 2].indexOf(Number(p.axan)) >= 0 ? Number(p.axan) : 0;
+    var phantom = [0, 1, 2].indexOf(Number(p.phantom)) >= 0 ? Number(p.phantom) : 0;
+    return { lilly: lilly, complex: canonCx(p.complex), axan: axan, phantom: phantom };
+  }
+
+  /* ---------- 배우자(gamete) 확률 ---------- */
+  function gametesLilly(copies) {
+    var g = {};
+    if (copies === 1) { g['+'] = 0.5; g.LW = 0.5; } else { g['+'] = 1; }
+    return g;
+  }
+
+  function gametesRec(copies) {
+    var g = {};
+    if (copies === 0) { g['+'] = 1; }
+    else if (copies === 1) { g['+'] = 0.5; g.a = 0.5; }
+    else { g.a = 1; }
+    return g;
+  }
+
+  function gametesCx(state) {
+    var pair = canonCx(state).split('/');
+    var g = {};
+    g[pair[0]] = (g[pair[0]] || 0) + 0.5;
+    g[pair[1]] = (g[pair[1]] || 0) + 0.5;
+    return g;
+  }
+
+  function cross(g1, g2, combine) {
+    var out = {};
+    var a, b, key;
+    for (a in g1) {
+      if (!Object.prototype.hasOwnProperty.call(g1, a)) continue;
+      for (b in g2) {
+        if (!Object.prototype.hasOwnProperty.call(g2, b)) continue;
+        key = combine(a, b);
+        out[key] = (out[key] || 0) + g1[a] * g2[b];
+      }
+    }
+    return out;
+  }
+
+  function countOf(x, y, target) {
+    return (x === target ? 1 : 0) + (y === target ? 1 : 0);
+  }
+
+  /* ---------- 형질 발현 표기 ---------- */
+  function lillyPrefix(lilly, cx) {
+    // 릴리 화이트 + 카푸치노/세이블 복합 좌위 조합 명칭
+    if (lilly !== 1) return null;
+    if (cx === '+/CAPP') return '프라푸치노';
+    if (cx === '+/SA') return '릴리 세이블';
+    if (cx === 'CAPP/CAPP') return '소락';
+    if (cx === 'SA/SA') return '슈퍼 세이블 릴리';
+    if (cx === 'CAPP/SA') return '루왁 + 릴리';
+    return '릴리 화이트';
+  }
+
+  function phenotypeName(lilly, cx, axVis, phVis) {
+    var base = lillyPrefix(lilly, cx);
+    if (base === null) base = CX_LABEL[cx] || '노멀';
+    var parts = [];
+    if (!(base === '노멀' && (axVis || phVis))) parts.push(base);
+    if (axVis) parts.push('아잔틱');
+    if (phVis) parts.push('팬텀');
+    return parts.join(' · ');
+  }
+
+  /* ---------- 위험 / 치사 표기 ---------- */
+  function riskOf(lilly, cx) {
+    if (lilly === 2) {
+      return { level: 'lethal', tag: '치사', text: '동형(LW/LW) — 부화하지 않거나 수일 내 사망합니다.' };
+    }
+    if (lilly === 1 && cx === 'CAPP/CAPP') {
+      return { level: 'danger', tag: '건강 위험', text: '슈퍼 카푸치노 + 릴리 — 슈퍼 카푸치노와 같은 비공 협착 문제가 보고됩니다.' };
+    }
+    if (lilly === 1 && cx === 'SA/SA') {
+      return { level: 'watch', tag: '정보 부족', text: '2023년 첫 부화 사례만 있고 장기 건강 자료가 없습니다.' };
+    }
+    if (lilly === 1 && cx === 'CAPP/SA') {
+      return { level: 'watch', tag: '정보 부족', text: '업계 보고 사례가 거의 없고 복합 명칭도 미확립입니다.' };
+    }
+    if (cx === 'CAPP/CAPP') {
+      return { level: 'danger', tag: '건강 위험', text: '비공 협착·스펙타클 아이·척추 기형이 보고되고, 브리더 PSA는 대개 2년 내 치사로 봅니다.' };
+    }
+    if (cx === 'SA/SA') {
+      return { level: 'danger', tag: '건강 위험', text: '심각한 기형과 조기 사망 보고가 있어 생산을 권하지 않습니다.' };
+    }
+    if (cx === 'CAPP/SA') {
+      return { level: 'danger', tag: '건강 위험', text: '카푸치노·세이블 복합(같은 좌위) — 2026 브리더 PSA에서 대개 2년 내 치사로 보고, 생산 비권장.' };
+    }
+    return null;
+  }
+
+  /* 동률일 때 더 특징적인 모프를 위에 — 히어로/목록 정렬용 */
+  function weightOf(lilly, cx, axVis, phVis) {
+    var w = 0;
+    if (cx === '+/CAPP' || cx === '+/SA') w += 3;
+    if (cx === 'CAPP/CAPP' || cx === 'SA/SA' || cx === 'CAPP/SA') w += 4;
+    if (lilly === 1) w += 3;
+    if (lilly === 1 && cx !== '+/+') w += 3;
+    if (axVis) w += 4;
+    if (phVis) w += 4;
+    return w;
+  }
+
+  function certaintyOf(cx) {
+    if (cx === 'CAPP/CAPP' || cx === 'SA/SA' || cx === 'CAPP/SA') return '복합 좌위 모델(브리더 검증, DNA 미확인)';
+    return null;
+  }
+
+  /* ---------- 확률 계산 ---------- */
+  function predict(sireIn, damIn) {
+    var sire = normParent(sireIn);
+    var dam = normParent(damIn);
+
+    var L = cross(gametesLilly(sire.lilly), gametesLilly(dam.lilly), function (a, b) {
+      return String(countOf(a, b, 'LW'));
+    });
+    var C = cross(gametesCx(sire.complex), gametesCx(dam.complex), function (a, b) {
+      return canonCx(a + '/' + b);
+    });
+    var A = cross(gametesRec(sire.axan), gametesRec(dam.axan), function (a, b) {
+      return String(countOf(a, b, 'a'));
+    });
+    var P = cross(gametesRec(sire.phantom), gametesRec(dam.phantom), function (a, b) {
+      return String(countOf(a, b, 'a'));
+    });
+
+    // 표현형이 정상인 개체 중 보인자(Het)일 확률 — 66% / 50% Pos Het 표기의 근거
+    var axanP0 = A['0'] || 0, axanP1 = A['1'] || 0, axanP2 = A['2'] || 0;
+    var axanHetGivenNormal = (axanP0 + axanP1) > 0 ? axanP1 / (axanP0 + axanP1) : 0;
+    var phP0 = P['0'] || 0, phP1 = P['1'] || 0, phP2 = P['2'] || 0;
+    var phHetGivenNormal = (phP0 + phP1) > 0 ? phP1 / (phP0 + phP1) : 0;
+
+    var buckets = {};
+    var lethal = 0;
+    var l, c, a, p, prob, key;
+    for (l in L) {
+      if (!Object.prototype.hasOwnProperty.call(L, l)) continue;
+      for (c in C) {
+        if (!Object.prototype.hasOwnProperty.call(C, c)) continue;
+        for (a in A) {
+          if (!Object.prototype.hasOwnProperty.call(A, a)) continue;
+          for (p in P) {
+            if (!Object.prototype.hasOwnProperty.call(P, p)) continue;
+            prob = L[l] * C[c] * A[a] * P[p];
+            if (prob <= 0) continue;
+            if (l === '2') { lethal += prob; continue; }
+            key = l + '|' + c + '|' + (a === '2' ? 1 : 0) + '|' + (p === '2' ? 1 : 0);
+            if (!buckets[key]) {
+              buckets[key] = {
+                key: key,
+                lilly: Number(l),
+                cx: c,
+                axVis: a === '2',
+                phVis: p === '2',
+                prob: 0
+              };
+            }
+            buckets[key].prob += prob;
+          }
+        }
+      }
+    }
+
+    var rows = Object.keys(buckets).map(function (k) {
+      var row = buckets[k];
+      row.name = phenotypeName(row.lilly, row.cx, row.axVis, row.phVis);
+      row.risk = riskOf(row.lilly, row.cx);
+      row.certainty = certaintyOf(row.cx);
+      row.weight = weightOf(row.lilly, row.cx, row.axVis, row.phVis);
+      row.flags = [];
+      if (!row.axVis) {
+        row.axanCarrier = axanHetGivenNormal;
+      } else {
+        row.axanCarrier = 1;
+      }
+      if (!row.phVis) {
+        row.phCarrier = phHetGivenNormal;
+      } else {
+        row.phCarrier = 1;
+      }
+      return row;
+    });
+
+    rows.sort(function (x, y) {
+      if (y.prob !== x.prob) return y.prob - x.prob;
+      if (y.weight !== x.weight) return y.weight - x.weight;
+      return x.name < y.name ? -1 : (x.name > y.name ? 1 : 0);
+    });
+
+    return {
+      sire: sire,
+      dam: dam,
+      rows: rows,
+      lethal: lethal,
+      viable: 1 - lethal,
+      marginals: {
+        axan: { p0: axanP0, p1: axanP1, p2: axanP2, hetGivenNormal: axanHetGivenNormal },
+        phantom: { p0: phP0, p1: phP1, p2: phP2, hetGivenNormal: phHetGivenNormal }
+      },
+      loci: [
+        locusView('lilly', 'Lilly White', sire, dam, gametesLilly, function (a, b) {
+          var n = countOf(a, b, 'LW');
+          return { label: n === 2 ? 'LW/LW' : (n === 1 ? 'LW/+' : '+/+'), flag: n === 2 ? 'lethal' : '' };
+        }, 'LW', '릴리'),
+        locusView('complex', '카푸치노 · 세이블', sire, dam, null, function (a, b) {
+          var k = canonCx(a + '/' + b);
+          var risk = riskOf(0, k);
+          return { label: k, text: CX_LABEL[k], flag: risk ? (risk.level === 'danger' ? 'danger' : 'watch') : '' };
+        }, '카푸', '세이블'),
+        locusView('axan', '아잔틱 (열성)', sire, dam, null, function (a, b) {
+          var n = countOf(a, b, 'a');
+          return { label: n === 2 ? 'a/a' : (n === 1 ? 'a/+' : '+/+'), text: n === 2 ? '비주얼' : (n === 1 ? 'Het' : '노멀'), flag: '' };
+        }, 'a', 'A'),
+        locusView('phantom', '팬텀 (열성)', sire, dam, null, function (a, b) {
+          var n = countOf(a, b, 'a');
+          return { label: n === 2 ? 'a/a' : (n === 1 ? 'a/+' : '+/+'), text: n === 2 ? '비주얼' : (n === 1 ? 'Het' : '노멀'), flag: '' };
+        }, 'a', 'A')
+      ]
+    };
+  }
+
+  function gametesFor(id, parent) {
+    if (id === 'lilly') return gametesLilly(parent.lilly);
+    if (id === 'complex') return gametesCx(parent.complex);
+    return gametesRec(parent[id]);
+  }
+
+  function alleleLabel(id, allele) {
+    if (id === 'lilly') return allele === 'LW' ? 'LW' : '+';
+    if (id === 'complex') return CX_ALLELE_LABEL[allele] || allele;
+    return allele === 'a' ? 'a' : '+';
+  }
+
+  function locusView(id, title, sire, dam, _unused, combine, _a, _b) {
+    var gs = gametesFor(id, sire);
+    var gd = gametesFor(id, dam);
+    var sKeys = Object.keys(gs).sort();
+    var dKeys = Object.keys(gd).sort();
+    var cells = [];
+    sKeys.forEach(function (sk) {
+      dKeys.forEach(function (dk) {
+        var info = combine(sk, dk);
+        cells.push({
+          sire: alleleLabel(id, sk),
+          dam: alleleLabel(id, dk),
+          label: info.label,
+          text: info.text || '',
+          flag: info.flag || '',
+          prob: gs[sk] * gd[dk]
+        });
+      });
+    });
+    return {
+      id: id,
+      title: title,
+      sireGametes: sKeys.map(function (k) { return { label: alleleLabel(id, k), prob: gs[k] }; }),
+      damGametes: dKeys.map(function (k) { return { label: alleleLabel(id, k), prob: gd[k] }; }),
+      cells: cells,
+      varies: sKeys.length > 1 || dKeys.length > 1
+    };
+  }
+
+  /* ---------- 부모 요약 ---------- */
+  function parentLabel(pIn) {
+    var p = normParent(pIn);
+    var parts = [];
+    if (p.lilly === 1) parts.push('릴리 화이트');
+    if (p.complex !== '+/+') parts.push(CX_LABEL[p.complex]);
+    if (p.axan === 1) parts.push('아잔틱 Het');
+    if (p.axan === 2) parts.push('아잔틱');
+    if (p.phantom === 1) parts.push('팬텀 Het');
+    if (p.phantom === 2) parts.push('팬텀');
+    return parts.length ? parts.join(' · ') : '노멀';
+  }
+
+  /* ---------- 표기 ---------- */
+  function fmtPct(x) {
+    var v = x * 100;
+    if (v >= 99.95) return '100';
+    if (v >= 10) return trim(v.toFixed(1));
+    if (v >= 1) return trim(v.toFixed(1));
+    if (v >= 0.1) return trim(v.toFixed(2));
+    return trim(v.toFixed(2));
+  }
+  function trim(s) {
+    return s.replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
+  }
+
+  /* =========================================================================
+     v2 · 역산(목표 모프 → 추천 조합) · 안전 대안
+     위의 검증 모델(predict)은 손대지 않고, 그 결과를 조합 탐색에만 씁니다.
+     ========================================================================= */
+
+  /* 목표 모프 정의 — spec 에 없는 항목은 "아무 값이나"(와일드카드) */
+  var TARGETS = [
+    { id: 'frap', name: '프라푸치노', desc: '릴리 + 카푸치노', spec: { lilly: 1, cx: '+/CAPP' } },
+    { id: 'lilsa', name: '릴리 세이블', desc: '릴리 + 세이블', spec: { lilly: 1, cx: '+/SA' } },
+    { id: 'lily', name: '릴리 화이트', desc: '릴리 단독', spec: { lilly: 1, cx: '+/+' } },
+    { id: 'capp', name: '카푸치노', desc: '카푸 1카피', spec: { lilly: 0, cx: '+/CAPP' } },
+    { id: 'sable', name: '세이블', desc: '세이블 1카피', spec: { lilly: 0, cx: '+/SA' } },
+    { id: 'axan', name: '비주얼 아잔틱', desc: '열성 2카피', spec: { ax: 1 } },
+    { id: 'phantom', name: '비주얼 팬텀', desc: '열성 2카피', spec: { ph: 1 } },
+    { id: 'axph', name: '아잔틱 + 팬텀', desc: '열성 두 개 동시', spec: { ax: 1, ph: 1 } },
+    { id: 'luwak', name: '루왁', desc: '카푸 + 세이블 · 위험', spec: { lilly: 0, cx: 'CAPP/SA' }, risky: true },
+    { id: 'supercapp', name: '슈퍼 카푸치노', desc: '동형 · 위험', spec: { lilly: 0, cx: 'CAPP/CAPP' }, risky: true },
+    { id: 'sorak', name: '소락', desc: '릴리 + 슈퍼 카푸 · 위험', spec: { lilly: 1, cx: 'CAPP/CAPP' }, risky: true },
+    { id: 'supersa', name: '슈퍼 세이블', desc: '동형 · 위험', spec: { lilly: 0, cx: 'SA/SA' }, risky: true }
+  ];
+
+  function specMatch(row, spec) {
+    if (spec.lilly != null && row.lilly !== spec.lilly) return false;
+    if (spec.cx != null && row.cx !== spec.cx) return false;
+    if (spec.ax != null && (row.axVis ? 1 : 0) !== spec.ax) return false;
+    if (spec.ph != null && (row.phVis ? 1 : 0) !== spec.ph) return false;
+    return true;
+  }
+
+  /* 가능한 모든 부모 유전자형 108종 */
+  function allParents() {
+    var out = [];
+    var li, ci, ai, pi;
+    for (li = 0; li < 2; li++) {
+      for (ci = 0; ci < CX_STATES.length; ci++) {
+        for (ai = 0; ai < 3; ai++) {
+          for (pi = 0; pi < 3; pi++) {
+            out.push({ lilly: li, complex: CX_STATES[ci], axan: ai, phantom: pi });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function parentKey(p) {
+    var n = normParent(p);
+    return n.lilly + '|' + n.complex + '|' + n.axan + '|' + n.phantom;
+  }
+
+  /* 개체를 구하기 쉬운 정도(낮을수록 흔함) — 추천 정렬용 */
+  function parentCost(p) {
+    var n = normParent(p);
+    var c = 0, vis = 0;
+    if (n.lilly === 1) { c += 1; vis++; }
+    if (n.complex === '+/CAPP' || n.complex === '+/SA') { c += 1; vis++; }
+    else if (n.complex !== '+/+') { c += 4; vis++; }
+    if (n.axan === 2) { c += 2; vis++; } else if (n.axan === 1) { c += 0.5; }
+    if (n.phantom === 2) { c += 2; vis++; } else if (n.phantom === 1) { c += 0.5; }
+    if (vis >= 2) c += 0.5;
+    return c;
+  }
+
+  function riskProfile(a, b) {
+    var res = predict(a, b);
+    var danger = 0, watch = 0;
+    for (var i = 0; i < res.rows.length; i++) {
+      var r = res.rows[i];
+      if (!r.risk) continue;
+      if (r.risk.level === 'danger') danger += r.prob;
+      else if (r.risk.level === 'watch') watch += r.prob;
+    }
+    var ra = riskOf(a.lilly, a.complex), rb = riskOf(b.lilly, b.complex);
+    var pd = !!(ra && ra.level === 'danger') || !!(rb && rb.level === 'danger');
+    var pw = !!(ra && ra.level === 'watch') || !!(rb && rb.level === 'watch');
+    return { res: res, lethal: res.lethal, danger: danger, watch: watch, parentDanger: pd, parentWatch: pw };
+  }
+
+  function analysePair(a, b, spec) {
+    var rp = riskProfile(a, b);
+    var res = rp.res;
+    var p = 0, others = [], i, r;
+    for (i = 0; i < res.rows.length; i++) {
+      r = res.rows[i];
+      if (specMatch(r, spec)) p += r.prob;
+      else if (r.prob >= 0.02) others.push({ name: r.name, p: r.prob, risk: r.risk ? r.risk.level : null });
+    }
+    others.sort(function (x, y) { return y.p - x.p; });
+    var loci = 0;
+    for (i = 0; i < res.loci.length; i++) if (res.loci[i].varies) loci++;
+    var sig = res.rows.map(function (row) {
+      return row.name + ':' + Math.round(row.prob * 10000);
+    }).join('|') + '#' + Math.round(rp.lethal * 10000);
+    var group = 'safe';
+    if (rp.lethal > 1e-9 || rp.danger > 1e-9) group = 'danger';
+    else if (rp.parentDanger || rp.parentWatch) group = 'watch';
+    return {
+      sire: a, dam: b,
+      p: p, lethal: rp.lethal, dangerProb: rp.danger, watchProb: rp.watch,
+      parentDanger: rp.parentDanger, parentWatch: rp.parentWatch,
+      others: others.slice(0, 3),
+      cost: parentCost(a) + parentCost(b), loci: loci, n: res.rows.length,
+      group: group, sig: sig,
+      label: parentLabel(a) + ' × ' + parentLabel(b)
+    };
+  }
+
+  function orderPair(e) {
+    if (parentLabel(e.sire) === '노멀' && parentLabel(e.dam) !== '노멀') {
+      var t = e.sire; e.sire = e.dam; e.dam = t;
+      e.label = parentLabel(e.sire) + ' × ' + parentLabel(e.dam);
+    }
+    return e;
+  }
+
+  function pairRank(x, y) {
+    if (y.p !== x.p) return y.p - x.p;
+    if (x.n !== y.n) return x.n - y.n;
+    if (x.cost !== y.cost) return x.cost - y.cost;
+    if (x.loci !== y.loci) return x.loci - y.loci;
+    return x.label < y.label ? -1 : (x.label > y.label ? 1 : 0);
+  }
+
+  /* ---------- 역산 ---------- */
+  function reverse(targetId, mine, opts) {
+    opts = opts || {};
+    var target = null, i, j, a, b;
+    for (i = 0; i < TARGETS.length; i++) if (TARGETS[i].id === targetId) target = TARGETS[i];
+    if (!target) return null;
+    var spec = target.spec;
+
+    var mineP = mine ? normParent(mine) : null;
+    var parents = allParents();
+    var cands = [];
+
+    if (mineP) {
+      for (j = 0; j < parents.length; j++) {
+        var e0 = analysePair(mineP, parents[j], spec);
+        if (e0.p > 0) cands.push(e0);
+      }
+    } else {
+      for (i = 0; i < parents.length; i++) {
+        for (j = i; j < parents.length; j++) {
+          a = parents[i]; b = parents[j];
+          var e1 = analysePair(a, b, spec);
+          if (e1.p > 0) cands.push(orderPair(e1));
+        }
+      }
+    }
+
+    var list = cands;
+    if (!mineP) {
+      // 같은 자손 분포를 내는 조합은 하나만 (더 흔한 부모 조합 우선)
+      var best = {}, out = [], k;
+      for (i = 0; i < cands.length; i++) {
+        k = cands[i].sig;
+        if (!best[k] || cands[i].cost < best[k].cost) best[k] = cands[i];
+      }
+      for (k in best) if (Object.prototype.hasOwnProperty.call(best, k)) out.push(best[k]);
+      list = out;
+    }
+
+    var safe = [], watch = [], danger = [];
+    for (i = 0; i < list.length; i++) {
+      if (list[i].group === 'danger') danger.push(list[i]);
+      else if (list[i].group === 'watch') watch.push(list[i]);
+      else safe.push(list[i]);
+    }
+    safe.sort(pairRank); watch.sort(pairRank);
+    danger.sort(function (x, y) {
+      if (x.parentDanger !== y.parentDanger) return x.parentDanger ? 1 : -1;
+      return pairRank(x, y);
+    });
+
+    var limit = opts.limit || 6, dlimit = opts.danger || 4;
+    return {
+      target: target,
+      mine: mineP,
+      safe: safe.slice(0, limit),
+      watch: watch.slice(0, opts.watch || 2),
+      danger: danger.slice(0, dlimit),
+      counts: { safe: safe.length, watch: watch.length, danger: danger.length },
+      empty: list.length === 0
+    };
+  }
+
+  /* ---------- 위험 조합의 안전 대안 ---------- */
+  var MUTS = [
+    { k: 'lilly', v: 0 },
+    { k: 'complex', v: '+/+' },
+    { k: 'complex', v: '+/CAPP' },
+    { k: 'complex', v: '+/SA' },
+    { k: 'axan', v: 0 },
+    { k: 'phantom', v: 0 }
+  ];
+
+  function cloneParent(p) {
+    return { lilly: p.lilly, complex: p.complex, axan: p.axan, phantom: p.phantom };
+  }
+
+  function mutKind(p, m) {
+    if (m.k === 'complex') {
+      if (m.v === '+/+') return 'fix';
+      if (p.complex === 'CAPP/CAPP' || p.complex === 'SA/SA' || p.complex === 'CAPP/SA') return 'fix';
+      return 'add';
+    }
+    return 'fix';
+  }
+
+  function sideVariants(p) {
+    var out = [], i, m, np;
+    for (i = 0; i < MUTS.length; i++) {
+      m = MUTS[i];
+      if (p[m.k] === m.v) continue;
+      np = cloneParent(p);
+      np[m.k] = m.v;
+      out.push({ p: np, kind: mutKind(p, m) });
+    }
+    return out;
+  }
+
+  function traitsOf(p) {
+    var t = {};
+    if (p.lilly === 1) t.LW = 1;
+    if (p.complex !== '+/+') t[p.complex] = 1;
+    if (p.axan === 2) t.AX = 1;
+    if (p.phantom === 2) t.PH = 1;
+    return t;
+  }
+
+  /* 한쪽 개체에 두 가지 변이를 동시에 (예: 릴리 → 카푸치노) */
+  function sidePairs(p) {
+    var out = [], i, j, np, kind, k1, k2;
+    for (i = 0; i < MUTS.length; i++) {
+      for (j = i + 1; j < MUTS.length; j++) {
+        if (MUTS[i].k === MUTS[j].k) continue;
+        if (p[MUTS[i].k] === MUTS[i].v && p[MUTS[j].k] === MUTS[j].v) continue;
+        np = cloneParent(p);
+        np[MUTS[i].k] = MUTS[i].v;
+        np[MUTS[j].k] = MUTS[j].v;
+        k1 = mutKind(p, MUTS[i]); k2 = mutKind(p, MUTS[j]);
+        kind = (k1 === 'fix' || k2 === 'fix') ? 'fix' : 'add';
+        out.push({ p: np, kind: kind });
+      }
+    }
+    return out;
+  }
+
+  function alternatives(sire, dam, max) {
+    max = max || 3;
+    var a0 = normParent(sire), b0 = normParent(dam);
+    var base = riskProfile(a0, b0);
+    if (base.lethal <= 1e-9 && base.danger <= 1e-9) return [];
+
+    var seen = {}, list = [];
+    var keep = traitsOf(a0), kk;
+    var kb = traitsOf(b0);
+    for (kk in kb) if (Object.prototype.hasOwnProperty.call(kb, kk)) keep[kk] = 1;
+
+    function evaluate(a, b, kind, sim) {
+      // 노멀 쪽을 뒤로 보내 읽기 좋게
+      if (parentLabel(a) === '노멀' && parentLabel(b) !== '노멀') { var t = a; a = b; b = t; }
+      // 원래 조합의 형질이 하나도 안 남는 후보(예: 노멀×노멀)는 제안하지 않음
+      var ca = traitsOf(a), cb = traitsOf(b), kept = false, kx;
+      for (kx in ca) if (Object.prototype.hasOwnProperty.call(ca, kx) && keep[kx]) kept = true;
+      for (kx in cb) if (Object.prototype.hasOwnProperty.call(cb, kx) && keep[kx]) kept = true;
+      if (!kept) return;
+      var k1 = parentKey(a), k2 = parentKey(b);
+      var key = k1 < k2 ? k1 + '>' + k2 : k2 + '>' + k1;
+      if (seen[key]) return;
+      var rp = riskProfile(a, b);
+      if (rp.lethal > 1e-9 || rp.danger > 1e-9) return;
+      seen[key] = 1;
+      var top = null, i, r;
+      for (i = 0; i < rp.res.rows.length; i++) {
+        r = rp.res.rows[i];
+        if (r.name !== '노멀') { top = r; break; }
+      }
+      if (!top) top = rp.res.rows[0] || { name: '', prob: 0 };
+      list.push({
+        sire: a, dam: b, kind: kind, sim: sim,
+        label: parentLabel(a) + ' × ' + parentLabel(b),
+        topName: top.name, topP: top.prob,
+        cost: parentCost(a) + parentCost(b)
+      });
+    }
+
+    var va = sideVariants(a0), vb = sideVariants(b0), i, j;
+    for (i = 0; i < va.length; i++) evaluate(va[i].p, b0, va[i].kind, 7);
+    for (j = 0; j < vb.length; j++) evaluate(a0, vb[j].p, vb[j].kind, 7);
+    if (list.length < max) {
+      var pa = sidePairs(a0), pb = sidePairs(b0);
+      for (i = 0; i < pa.length; i++) evaluate(pa[i].p, b0, pa[i].kind, 6);
+      for (j = 0; j < pb.length; j++) evaluate(a0, pb[j].p, pb[j].kind, 6);
+    }
+    if (list.length < max) {
+      for (i = 0; i < va.length; i++) {
+        for (j = 0; j < vb.length; j++) evaluate(va[i].p, vb[j].p, 'fix', 5);
+      }
+    }
+
+    list.sort(function (x, y) {
+      if (x.kind !== y.kind) return x.kind === 'fix' ? -1 : 1;
+      if (y.sim !== x.sim) return y.sim - x.sim;
+      if (y.topP !== x.topP) return y.topP - x.topP;
+      return x.cost - y.cost;
+    });
+    return list.slice(0, max);
+  }
+
+  return {
+    CX_STATES: CX_STATES,
+    CX_LABEL: CX_LABEL,
+    canonCx: canonCx,
+    normParent: normParent,
+    predict: predict,
+    parentLabel: parentLabel,
+    fmtPct: fmtPct,
+    riskOf: riskOf,
+    phenotypeName: phenotypeName,
+    TARGETS: TARGETS,
+    allParents: allParents,
+    parentKey: parentKey,
+    parentCost: parentCost,
+    specMatch: specMatch,
+    reverse: reverse,
+    alternatives: alternatives
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.CRE;
+  if (!E) return;
+
+  /* ---------------- 형질 정의 ---------------- */
+  var TRAITS = [
+    {
+      id: 'lilly', name: 'Lilly White', tag: '불완전 우성 · 슈퍼 치사', kind: 'seg',
+      options: [{ v: '0', label: '없음' }, { v: '1', label: '릴리 화이트' }]
+    },
+    {
+      id: 'complex', name: '카푸치노 · 세이블', tag: '같은 좌위 대립유전자', kind: 'chips',
+      groups: [
+        { note: '1카피', items: [
+          { v: '+/+', label: '없음' },
+          { v: '+/CAPP', label: '카푸치노' },
+          { v: '+/SA', label: '세이블' },
+          { v: 'CAPP/SA', label: '루왁' }
+        ] },
+        { note: '2카피', items: [
+          { v: 'CAPP/CAPP', label: '슈퍼 카푸치노' },
+          { v: 'SA/SA', label: '슈퍼 세이블' }
+        ] }
+      ]
+    },
+    {
+      id: 'axan', name: '아잔틱', tag: '열성 · 2카피에서 비주얼', kind: 'seg',
+      options: [{ v: '0', label: '없음' }, { v: '1', label: 'Het' }, { v: '2', label: '비주얼' }]
+    },
+    {
+      id: 'phantom', name: '팬텀', tag: '열성 · 2카피에서 비주얼', kind: 'seg',
+      options: [{ v: '0', label: '없음' }, { v: '1', label: 'Het' }, { v: '2', label: '비주얼' }]
+    }
+  ];
+
+  var POLY = [
+    { id: 'pin', label: '핀스트라이프', note: '핀 라인의 폭과 연속성이 누적되는 다인자 형질입니다. 부모의 핀 강도가 높을수록 자손의 핀 발현도 강해지는 경향이 있지만 비율로 보장되지 않습니다.' },
+    { id: 'har', label: '익스트림 할리퀸', note: '측면 문양 면적이 누적되는 다인자 형질입니다. 양쪽 부모 모두 강한 할리퀸이면 문양 면적이 넓어지는 경향입니다.' },
+    { id: 'tri', label: '트라이컬러', note: '다인자 문양과 베이스 색소가 함께 작용하는 형질입니다. 멘델 비율이 없어 %를 계산하지 않습니다.' },
+    { id: 'dal', label: '달마시안', note: '점의 수와 크기가 누적되는 다인자 형질입니다. 점이 많은 부모일수록 자손도 점이 많아지는 경향이지만 보장되지 않습니다.' },
+    { id: 'red', label: '레드·다크 베이스', note: '베이스 색소 침착의 연속 변이(다인자)입니다. 같은 라인끼리 붙이면 색이 짙어지는 경향입니다.' }
+  ];
+
+  var PRESETS = [
+    { label: '릴리 × 카푸', hint: '프라푸치노 25%', sire: { lilly: 1 }, dam: { complex: '+/CAPP' } },
+    { label: '릴리 × 노멀', hint: '릴리 50%', sire: { lilly: 1 }, dam: {} },
+    { label: '아잔틱 Het × Het', hint: '비주얼 25% · 66% Het', sire: { axan: 1 }, dam: { axan: 1 } },
+    { label: '릴리 × 릴리 ⚠', hint: '25% 치사', sire: { lilly: 1 }, dam: { lilly: 1 }, danger: true },
+    { label: '카푸 × 세이블', hint: '루왁 25%', sire: { complex: '+/CAPP' }, dam: { complex: '+/SA' } },
+    { label: '슈퍼 카푸 × 노멀', hint: '카푸 100%', sire: { complex: 'CAPP/CAPP' }, dam: {} }
+  ];
+
+  var LIMIT = 6;
+  var state = null;
+  var expanded = false, viableOnly = false;
+  var view = 'pair', cardFmt = 'feed';
+  var lastAlts = [];
+  var revTarget = null, revMine = false;
+  var revCache = {}, altCache = {}, revList = [];
+
+  /* ---------------- 저장/복원 ---------------- */
+  function readKey(k) {
+    try { return window.localStorage.getItem('cre.' + k); } catch (e) { return null; }
+  }
+  function writeKey(k, v) {
+    try { window.localStorage.setItem('cre.' + k, String(v)); } catch (e) {}
+  }
+  function blank() { return { lilly: 0, complex: '+/+', axan: 0, phantom: 0, poly: {} }; }
+  function loadSide(side) {
+    var p = blank();
+    var l = readKey(side + '.lilly'); if (l === '0' || l === '1') p.lilly = Number(l);
+    var c = readKey(side + '.complex'); if (c) p.complex = E.canonCx(c);
+    ['axan', 'phantom'].forEach(function (id) {
+      var v = readKey(side + '.' + id);
+      if (v === '0' || v === '1' || v === '2') p[id] = Number(v);
+    });
+    POLY.forEach(function (t) {
+      if (readKey(side + '.poly.' + t.id) === '1') p.poly[t.id] = true;
+    });
+    return p;
+  }
+  function loadState() {
+    var had = readKey('sire.lilly') !== null || readKey('dam.lilly') !== null;
+    if (!had) {
+      var s = blank(); s.lilly = 1;
+      return { sire: s, dam: blank(), mine: loadSide('mine'), fresh: true };
+    }
+    return { sire: loadSide('sire'), dam: loadSide('dam'), mine: loadSide('mine'), fresh: false };
+  }
+
+  /* ---------------- 부모 UI ---------------- */
+  function traitRow(side, t) {
+    var nameBits = '<span class="tname">' + t.name + '</span><span class="ttag">' + t.tag + '</span>';
+    if (t.kind === 'seg') {
+      var btn = t.options.map(function (o) {
+        return '<button type="button" role="radio" aria-checked="false" data-side="' + side + '" data-trait="' + t.id + '" data-v="' + o.v + '">' + o.label + '</button>';
+      }).join('');
+      return '<div class="trow"><div class="tlabel">' + nameBits + '</div><div class="seg" role="radiogroup" aria-label="' + t.name + '">' + btn + '</div></div>';
+    }
+    var groups = t.groups || [{ note: '', items: t.options }];
+    var chips = groups.map(function (g) {
+      var inner = g.items.map(function (o) {
+        var risky = (o.v === 'CAPP/CAPP' || o.v === 'SA/SA' || o.v === 'CAPP/SA');
+        return '<button type="button" aria-pressed="false" class="chip' + (risky ? ' riskchip' : '') + '" data-side="' + side + '" data-trait="' + t.id + '" data-v="' + o.v + '">' + o.label + '</button>';
+      }).join('');
+      return '<div class="chiprow">' + (g.note ? '<span class="chipnote">' + g.note + '</span>' : '') + inner + '</div>';
+    }).join('');
+    return '<div class="trow stack"><div class="tlabel">' + nameBits + '</div><div class="chips col">' + chips + '</div></div>';
+  }
+
+  function polyBlock(side) {
+    var chips = POLY.map(function (t) {
+      return '<button type="button" aria-pressed="false" class="chip" data-side="' + side + '" data-poly="' + t.id + '">' + t.label + '</button>';
+    }).join('');
+    return '<div class="poly"><div class="plabel"><b>다인자 형질</b><span>% 계산 없음 · 체크</span></div><div class="chips">' + chips + '</div></div>';
+  }
+
+  function buildParents() {
+    ['sire', 'dam'].forEach(function (side) {
+      var host = document.querySelector('[data-rows="' + side + '"]');
+      host.innerHTML = TRAITS.map(function (t) { return traitRow(side, t); }).join('') + polyBlock(side);
+    });
+    var mine = document.querySelector('[data-rows="mine"]');
+    if (mine) mine.innerHTML = TRAITS.map(function (t) { return traitRow('mine', t); }).join('');
+  }
+
+  function syncControls() {
+    ['sire', 'dam', 'mine'].forEach(function (side) {
+      var p = state[side];
+      if (!p) return;
+      document.querySelectorAll('[data-side="' + side + '"][data-trait]').forEach(function (b) {
+        var t = b.getAttribute('data-trait');
+        var on = String(p[t]) === String(b.getAttribute('data-v'));
+        b.classList.toggle('on', on);
+        b.classList.toggle('risk', on && b.classList.contains('riskchip'));
+        if (b.getAttribute('role') === 'radio') b.setAttribute('aria-checked', on ? 'true' : 'false');
+        else b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-side="' + side + '"][data-poly]').forEach(function (b) {
+        var on = !!p.poly[b.getAttribute('data-poly')];
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    });
+  }
+
+  /* ---------------- 결과 ---------------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function carrierTags(r) {
+    var out = [];
+    if (!r.axVis && r.axanCarrier > 0) {
+      out.push('<span class="tagx het">아잔틱 ' + (r.axanCarrier >= 0.999 ? '100%' : E.fmtPct(r.axanCarrier) + '%') + ' Het</span>');
+    }
+    if (!r.phVis && r.phCarrier > 0) {
+      out.push('<span class="tagx het">팬텀 ' + (r.phCarrier >= 0.999 ? '100%' : E.fmtPct(r.phCarrier) + '%') + ' Het</span>');
+    }
+    if (r.risk) {
+      out.push('<span class="tagx ' + (r.risk.level === 'lethal' ? 'risk' : (r.risk.level === 'danger' ? 'risk' : 'watch')) + '">' + r.risk.tag + '</span>');
+    }
+    return out.join('');
+  }
+
+  function render() {
+    var res = E.predict(state.sire, state.dam);
+    var denom = viableOnly && res.viable > 0 ? res.viable : 1;
+
+    ['sire', 'dam'].forEach(function (side) {
+      var p = state[side];
+      var polyCount = Object.keys(p.poly).filter(function (k) { return p.poly[k]; }).length;
+      var label = E.parentLabel(p) + (polyCount ? ' · 다인자 ' + polyCount : '');
+      document.querySelector('[data-sum="' + side + '"]').textContent = label;
+    });
+    document.getElementById('pairSire').textContent = E.parentLabel(state.sire);
+    document.getElementById('pairDam').textContent = E.parentLabel(state.dam);
+
+    var rows = res.rows.map(function (r) {
+      return { name: r.name, p: r.prob / denom, risk: r.risk, axVis: r.axVis, phVis: r.phVis, axanCarrier: r.axanCarrier, phCarrier: r.phCarrier };
+    });
+
+    var top = rows[0];
+    if (top) {
+      document.getElementById('heroName').textContent = top.name;
+      document.getElementById('heroPct').textContent = E.fmtPct(top.p);
+      document.getElementById('heroSub').textContent = viableOnly && res.lethal > 0 ? '살아 나온 개체 기준 1위' : '가장 많이 나오는 결과';
+    } else {
+      document.getElementById('heroName').textContent = '—';
+      document.getElementById('heroPct').textContent = '0';
+    }
+
+    var banner = [];
+    if (res.lethal > 0) {
+      banner.push('<p><b>⚠ 치사 개체 ' + E.fmtPct(res.lethal) + '% — 슈퍼 릴리 화이트</b>알의 ' + E.fmtPct(res.lethal) + '%가 동형(LW/LW)으로 부화하지 않거나 수일 내 사망합니다. 브리더 표준에서 권장하지 않는 조합입니다.</p>');
+    }
+    var risky = rows.filter(function (r) { return r.risk && r.risk.level === 'danger'; });
+    if (risky.length) {
+      var body = risky.slice(0, 2).map(function (r) {
+        return '<b class="warn">⚠ ' + E.fmtPct(r.p) + '% ' + esc(r.name) + '</b>' + esc(r.risk.text);
+      }).join('');
+      banner.push(body);
+    }
+
+    lastAlts = [];
+    if (res.lethal > 0 || risky.length) {
+      var ak = E.parentKey(state.sire) + '>' + E.parentKey(state.dam) + '#' + res.lethal.toFixed(4);
+      if (!altCache[ak]) altCache[ak] = E.alternatives(state.sire, state.dam, 3);
+      lastAlts = altCache[ak];
+    }
+    var altHtml = '';
+    if (lastAlts.length) {
+      altHtml = '<div class="alts"><b>대신 이렇게 붙이세요</b>' + lastAlts.map(function (a, i) {
+        return '<button type="button" class="altbtn" data-alt="' + i + '">' +
+          '<span class="altpair">' + esc(a.label) + '</span>' +
+          '<span class="altmeta">' + esc(a.topName) + ' ' + E.fmtPct(a.topP) + '% · <b>치사·기형 위험 없음</b></span>' +
+          '</button>';
+      }).join('') + '</div>';
+    }
+    document.getElementById('banner').innerHTML = (banner.length || altHtml) ? '<div class="banner">' + banner.join('') + altHtml + '</div>' : '';
+
+    var show = expanded ? rows : rows.slice(0, LIMIT);
+    var barHtml = show.map(function (r) {
+      var w = Math.max(r.p * 100, r.p > 0 ? 2 : 0);
+      var cls = 'brow' + (r.risk && r.risk.level === 'danger' ? ' risk' : '');
+      return '<li class="' + cls + '">' +
+        '<div class="btop"><span class="bn">' + esc(r.name) + '</span><span class="bp">' + E.fmtPct(r.p) + '%</span></div>' +
+        '<div class="bar"><i style="width:' + w.toFixed(2) + '%"></i></div>' +
+        '<div class="bmeta">' + carrierTags(r) + '</div>' +
+        '</li>';
+    }).join('');
+    if (res.lethal > 0 && !viableOnly) {
+      barHtml += '<li class="brow lethal">' +
+        '<div class="btop"><span class="bn">슈퍼 릴리 화이트</span><span class="bp">' + E.fmtPct(res.lethal) + '%</span></div>' +
+        '<div class="bar"><i style="width:' + (res.lethal * 100).toFixed(2) + '%"></i></div>' +
+        '<div class="bmeta"><span class="tagx risk">부화 불가 · 동형 치사</span></div>' +
+        '</li>';
+    }
+    document.getElementById('bars').innerHTML = barHtml;
+
+    var more = document.getElementById('moreBtn');
+    if (rows.length > LIMIT) {
+      more.hidden = false;
+      more.textContent = expanded ? '접기' : '외 ' + (rows.length - LIMIT) + '개 결과 더 보기';
+    } else {
+      more.hidden = true;
+    }
+
+    var vb = document.getElementById('viableBtn');
+    vb.setAttribute('aria-pressed', viableOnly ? 'true' : 'false');
+    vb.textContent = viableOnly ? '치사 제외 · ON' : '치사 제외';
+
+    renderLoci(res);
+    renderNotes(res);
+    updatePill(res, denom);
+    syncControls();
+    return res;
+  }
+
+  /* ---------------- 퍼넷 ---------------- */
+  function renderLoci(res) {
+    var html = res.loci.map(function (loc) {
+      var fixed = !loc.varies;
+      var cols = loc.damGametes.length;
+      var grid = '<div class="pgrid" style="grid-template-columns:30px repeat(' + cols + ',minmax(0,1fr))">';
+      grid += '<div class="corner">부＼모</div>';
+      loc.damGametes.forEach(function (g) {
+        grid += '<div class="hd">' + esc(g.label) + '</div>';
+      });
+      var rowIdx = 0;
+      loc.sireGametes.forEach(function (sg) {
+        grid += '<div class="hd">' + esc(sg.label) + '</div>';
+        loc.damGametes.forEach(function (dg, i) {
+          var cell = loc.cells[rowIdx * cols + i];
+          var cls = 'cell';
+          if (cell.flag === 'lethal') cls += ' lethal';
+          else if (cell.flag === 'danger') cls += ' danger';
+          else if (cell.flag === 'watch') cls += ' watch';
+          var txt = cell.text && cell.text !== cell.label ? cell.text : cell.label;
+          grid += '<div class="' + cls + '">' + esc(txt) + '<b>' + E.fmtPct(cell.prob) + '%</b></div>';
+        });
+        rowIdx++;
+      });
+      grid += '</div>';
+      return '<div class="loc"><div class="loc-h"><h3>' + loc.title + '</h3><span>' + (fixed ? '양쪽 동일 · 고정' : '교배 조합') + '</span></div>' + grid + '</div>';
+    }).join('');
+    document.getElementById('loci').innerHTML = html;
+  }
+
+  /* ---------------- 노트 ---------------- */
+  function lillyWord(S, D) { return (S.lilly === 1 || D.lilly === 1) ? ' 계열' : ''; }
+
+  function buildNotes(res) {
+    var S = res.sire, D = res.dam, out = [];
+    var pct = E.fmtPct;
+
+    var naked = S.lilly === 0 && D.lilly === 0 && S.complex === '+/+' && D.complex === '+/+' &&
+                S.axan === 0 && D.axan === 0 && S.phantom === 0 && D.phantom === 0;
+    if (naked) {
+      out.push({ k: 'info', t: '아직 모프를 고르지 않았습니다', b: '부·모 카드에서 모프를 고르거나 위의 인기 조합을 눌러보세요. 고르는 즉시 확률이 다시 계산됩니다.' });
+    }
+
+    if (S.lilly === 1 && D.lilly === 1) {
+      out.push({ k: 'danger', t: '릴리 × 릴리 — 알의 25%가 치사', b: '동형(LW/LW) 슈퍼 릴리 화이트는 부화하지 않거나 수일 내 사망합니다. 살아 나온 개체만 보면 릴리 화이트 66.7% · 노멀 33.3%입니다. 릴리 수를 늘리려면 릴리 × 비릴리 조합이 안전합니다.' });
+    } else if (S.lilly === 1 || D.lilly === 1) {
+      out.push({ k: 'ok', t: '릴리 화이트 × 비릴리 — 슈퍼 위험 없음', b: '자손 50%가 릴리 화이트입니다. 릴리 화이트는 다른 모프와 좌위가 달라 카푸치노·세이블·열성 형질과 자유롭게 겹칠 수 있습니다.' });
+    }
+
+    var byCx = {};
+    res.rows.forEach(function (r) { byCx[r.cx] = (byCx[r.cx] || 0) + r.prob; });
+    var anyRiskCx = (byCx['CAPP/CAPP'] || 0) + (byCx['SA/SA'] || 0) + (byCx['CAPP/SA'] || 0) > 0;
+
+    if (byCx['CAPP/CAPP'] > 0) {
+      out.push({ k: 'danger', t: '슈퍼 카푸치노' + lillyWord(S, D) + ' ' + pct(byCx['CAPP/CAPP']) + '%', b: '양쪽 부모가 카푸치노를 보유해 나오는 결과입니다. 비공 협착·스펙타클 아이·척추 기형이 보고되고, 브리더 PSA는 대개 2년 내 치사로 봅니다. 카푸치노 수를 늘리려면 카푸치노 × 비카푸치노 조합을 쓰세요.' });
+    }
+    if (byCx['SA/SA'] > 0) {
+      out.push({ k: 'danger', t: '슈퍼 세이블' + lillyWord(S, D) + ' ' + pct(byCx['SA/SA']) + '%', b: '양쪽 부모가 세이블을 보유한 결과입니다. 심각한 기형과 조기 사망 보고가 있어 생산을 권하지 않습니다.' });
+    }
+    if (byCx['CAPP/SA'] > 0) {
+      out.push({ k: 'danger', t: '루왁' + lillyWord(S, D) + ' ' + pct(byCx['CAPP/SA']) + '%', b: '카푸치노와 세이블은 같은 좌위의 대립유전자이므로, 카푸 × 세이블에서 25% 루왁이 나오고 슈퍼 카푸치노나 슈퍼 세이블은 나오지 않습니다. 루왁은 2026 브리더 PSA에서 대개 2년 내 치사로 보고되었습니다.' });
+    }
+    if (!anyRiskCx && (S.complex !== '+/+' || D.complex !== '+/+')) {
+      out.push({ k: 'ok', t: '복합 좌위 — 슈퍼·루왁 없음', b: '한쪽만 카푸치노 또는 세이블을 보유해, 자손 절반이 해당 모프로 나오고 슈퍼 카푸치노·슈퍼 세이블·루왁은 생기지 않습니다.' });
+    }
+    if (S.complex === 'CAPP/SA' || D.complex === 'CAPP/SA') {
+      out.push({ k: 'warn', t: '루왁 개체를 부모로 사용', b: '루왁은 CAPP/SA 한 쌍이라 슈퍼 카푸치노도 슈퍼 세이블도 나올 수 없습니다. 다만 루왁 개체 자체의 건강 상태는 별도로 확인하세요.' });
+    }
+
+    [['axan', '아잔틱'], ['phantom', '팬텀']].forEach(function (pair) {
+      var id = pair[0], name = pair[1];
+      var a = S[id], b = D[id];
+      if (a === 0 && b === 0) return;
+      var m = res.marginals[id];
+      if (a === 2 && b === 2) {
+        out.push({ k: 'ok', t: name + ' — 자손 100% 비주얼', b: '비주얼 × 비주얼은 모든 자손이 두 카피를 받습니다.' });
+      } else if (a === 2 || b === 2) {
+        out.push({ k: 'ok', t: name + ' — 비주얼 ' + pct(m.p2) + ' · 나머지 100% Het', b: '비주얼 부모가 한 카피를 반드시 넘기므로, 비주얼이 아닌 자손도 전부 보인자(100% Het)입니다.' });
+      } else if (a === 1 && b === 1) {
+        out.push({ k: 'warn', t: name + ' Het × Het — 66% Pos Het', b: '알의 25%가 비주얼, 50%가 보인자, 25%가 미보유입니다. 정상 표현형 75% 중 2/3가 보인자라 66% Pos Het으로 표기합니다. 정상 개체끼리는 눈으로 구분할 수 없어 번식 검증이나 계보 확인이 필요합니다.' });
+      } else if (a === 1 || b === 1) {
+        out.push({ k: 'ok', t: name + ' — 50% Pos Het', b: '한쪽만 Het이므로 비주얼은 나오지 않고, 자손의 절반이 보인자일 확률입니다. 이 자손끼리 붙여야 다음 세대에 비주얼이 나옵니다.' });
+      }
+    });
+
+    var polyIds = {};
+    POLY.forEach(function (t) {
+      if (state.sire.poly[t.id] || state.dam.poly[t.id]) polyIds[t.id] = true;
+    });
+    var polyList = POLY.filter(function (t) { return polyIds[t.id]; });
+    if (polyList.length) {
+      polyList.forEach(function (t) {
+        var both = !!(state.sire.poly[t.id] && state.dam.poly[t.id]);
+        var one = !!(state.sire.poly[t.id] || state.dam.poly[t.id]);
+        var tail = both ? ' 양쪽 부모 모두 보유 — 자손 발현 강도가 올라가는 경향(보장 없음).'
+                        : (one ? ' 한쪽만 보유 — 발현은 약하거나 중간 정도로 나오는 경향.' : '');
+        out.push({ k: 'poly', t: t.label + ' — 다인자, % 없음', b: t.note + tail });
+      });
+    }
+
+    out.push({ k: 'info', t: '확률은 알 1개 기준', b: '크레스티드 게코는 보통 2개씩 산란합니다. 한 클러치에서 4연속 비주얼이 나올 수도, 12개를 깨도 비주얼이 없을 수도 있습니다. 확률은 시행이 쌓이며 평균에 수렴합니다.' });
+
+    if (polyList.length) {
+      out.push({ k: 'info', t: '다인자 형질은 %로 약속하지 않습니다', b: '핀스트라이프·할리퀸·트라이컬러·달마시안·베이스 색은 여러 유전자가 누적되는 형질이라 멘델 비율이 없습니다. 이 계산기는 이들에 확률을 부여하지 않고 위처럼 경향만 안내합니다.' });
+    }
+
+    out.push({ k: 'info', t: 'F&amp;C 기록 규칙', b: '모프 · 개체코드 · 해칭일로 남기면 다음 교배 설계와 Pos Het 검증이 쉬워집니다.' });
+
+    return out;
+  }
+
+  function renderNotes(res) {
+    var notes = buildNotes(res);
+    document.getElementById('notes').innerHTML = notes.map(function (n) {
+      var cls = n.k === 'danger' ? 'danger' : (n.k === 'warn' ? 'warn' : '');
+      return '<li class="note ' + cls + '"><h3>' + n.t + '</h3><p>' + n.b + '</p></li>';
+    }).join('');
+  }
+
+  /* ---------------- 플로팅 결과 pill ---------------- */
+  var pill = document.getElementById('pill');
+  function updatePill(res, denom) {
+    var top = res.rows[0];
+    if (!top) return;
+    document.getElementById('pillPct').textContent = E.fmtPct(top.prob / denom) + '%';
+    document.getElementById('pillName').textContent = top.name;
+  }
+  function watchResult() {
+    var target = document.getElementById('result');
+    if (!('IntersectionObserver' in window)) return;
+    var vis = true;
+    var io = new IntersectionObserver(function (entries) {
+      vis = entries[0].isIntersecting;
+      pill.classList.toggle('show', view === 'pair' && !vis && window.scrollY > 220);
+    }, { threshold: 0.25 });
+    io.observe(target);
+    window.addEventListener('scroll', function () {
+      pill.classList.toggle('show', view === 'pair' && !vis && window.scrollY > 220);
+    }, { passive: true });
+  }
+
+  /* ---------------- TXT 저장 ---------------- */
+  function polySuffix(p) {
+    var on = POLY.filter(function (t) { return p.poly[t.id]; }).map(function (t) { return t.label; });
+    return on.length ? ' / 다인자: ' + on.join(', ') : '';
+  }
+  function shareText(res) {
+    var denom = viableOnly && res.viable > 0 ? res.viable : 1;
+    var lines = [];
+    lines.push('[피딩앤케어 · 크레스티드 게코 모프 유전 계산기]');
+    lines.push('부(Sire): ' + E.parentLabel(state.sire) + polySuffix(state.sire));
+    lines.push('모(Dam): ' + E.parentLabel(state.dam) + polySuffix(state.dam));
+    lines.push('--------------------------------');
+    res.rows.slice(0, 10).forEach(function (r) {
+      lines.push(r.name + '  ' + E.fmtPct(r.prob / denom) + '%');
+    });
+    if (res.lethal > 0) lines.push('슈퍼 릴리 화이트(치사)  ' + E.fmtPct(res.lethal) + '%');
+    lines.push('--------------------------------');
+    lines.push('※ 알 1개 기준 기대값. 다인자 형질은 % 계산에서 제외.');
+    lines.push('@feedingncare');
+    return lines.join('\n');
+  }
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2000);
+  }
+  function downloadTxt() {
+    var res = E.predict(state.sire, state.dam);
+    var text = shareText(res);
+    try {
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'cre-pairing.txt';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+      toast('결과를 TXT로 내보냈습니다');
+    } catch (e) {
+      toast('저장을 지원하지 않는 화면입니다');
+    }
+  }
+
+  /* ---------------- 결과 카드 PNG ---------------- */
+  var CARD = {
+    bg: '#0b0d0c',
+    panel: '#131715',
+    panel2: '#1b201d',
+    line: 'rgba(201,165,95,.20)',
+    gold: '#c9a55f',
+    gold2: '#e6cd97',
+    text: '#ece6d8',
+    text2: '#b9b3a5',
+    dim: '#7c857e',
+    danger: '#e08063',
+    green: '#83a892'
+  };
+  var SANS = '"Pretendard","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  var SERIF = 'Hahmlet,"Noto Serif KR","Noto Serif CJK KR",Georgia,serif';
+  var NUM = '"Bodoni Moda",Georgia,"Times New Roman",serif';
+
+  function fSans(size, weight) { return (weight || 600) + ' ' + size + 'px ' + SANS; }
+  function fSerif(size, weight) { return (weight || 700) + ' ' + size + 'px ' + SERIF; }
+  function fNum(size, weight) { return (weight || 600) + ' ' + size + 'px ' + NUM; }
+
+  function rr(g, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + rad, y);
+    g.lineTo(x + w - rad, y);
+    g.arcTo(x + w, y, x + w, y + rad, rad);
+    g.lineTo(x + w, y + h - rad);
+    g.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+    g.lineTo(x + rad, y + h);
+    g.arcTo(x, y + h, x, y + h - rad, rad);
+    g.lineTo(x, y + rad);
+    g.arcTo(x, y, x + rad, y, rad);
+    g.closePath();
+  }
+
+  function wrapText(g, text, maxW) {
+    var words = String(text).split(' '), lines = [], cur = '';
+    function fits(s) { return g.measureText(s).width <= maxW; }
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (fits(t)) { cur = t; return; }
+      if (cur) { lines.push(cur); cur = ''; }
+      if (fits(w)) { cur = w; return; }
+      var part = '', i;
+      for (i = 0; i < w.length; i++) {
+        if (part && !fits(part + w[i])) { lines.push(part); part = ''; }
+        part += w[i];
+      }
+      cur = part;
+    });
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [''];
+  }
+
+  function todayStr() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
+  }
+
+  function cardRows(res) {
+    var denom = viableOnly && res.viable > 0 ? res.viable : 1;
+    var out = res.rows.map(function (r) {
+      return { name: r.name, p: r.prob / denom, risk: r.risk || null, lethal: false };
+    });
+    var take = 4;
+    if (res.lethal > 0 && !viableOnly) take = 3;
+    var bars = out.slice(0, take);
+    if (res.lethal > 0 && !viableOnly) {
+      bars.push({ name: '슈퍼 릴리 화이트 (치사)', p: res.lethal, risk: { level: 'lethal' }, lethal: true });
+    }
+    return bars;
+  }
+
+  function drawCard(res, fmt) {
+    var cv = document.getElementById('cardCanvas');
+    if (!cv || !cv.getContext) return null;
+    var W = 1080, H = fmt === 'story' ? 1920 : 1350;
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d');
+    if (!g) return null;
+
+    var padX = 78, padY = 78, innerW = W - padX * 2;
+    var SLACK = H - 1350;
+    var VS = 1 + SLACK / 1350;
+
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = CARD.bg; g.fillRect(0, 0, W, H);
+
+    var rgd = g.createRadialGradient(W * 0.5, -H * 0.12, 0, W * 0.5, -H * 0.12, H * 0.95);
+    rgd.addColorStop(0, 'rgba(201,165,95,.17)');
+    rgd.addColorStop(0.5, 'rgba(201,165,95,.035)');
+    rgd.addColorStop(1, 'rgba(11,13,12,0)');
+    g.fillStyle = rgd; g.fillRect(0, 0, W, H);
+
+    g.save();
+    g.strokeStyle = 'rgba(201,165,95,.05)';
+    g.lineWidth = 1;
+    var gi;
+    for (gi = 0; gi <= W; gi += 90) { g.beginPath(); g.moveTo(gi + 0.5, 0); g.lineTo(gi + 0.5, H); g.stroke(); }
+    for (gi = 0; gi <= H; gi += 90) { g.beginPath(); g.moveTo(0, gi + 0.5); g.lineTo(W, gi + 0.5); g.stroke(); }
+    g.restore();
+
+    g.strokeStyle = 'rgba(201,165,95,.30)';
+    g.lineWidth = 2;
+    rr(g, 30, 30, W - 60, H - 60, 16);
+    g.stroke();
+
+    function txt(s, x, y, font, color, align) {
+      g.font = font; g.fillStyle = color; g.textAlign = align || 'left'; g.textBaseline = 'alphabetic';
+      g.fillText(s, x, y);
+      g.textAlign = 'left';
+    }
+    function spaced(s, x, y, font, color, sp) {
+      g.font = font; g.fillStyle = color; g.textAlign = 'left';
+      var cx = x, i, ch;
+      for (i = 0; i < s.length; i++) { ch = s[i]; g.fillText(ch, cx, y); cx += g.measureText(ch).width + sp; }
+      return cx - sp;
+    }
+    function rule(y, color) {
+      g.strokeStyle = color || CARD.line; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(padX, y + 0.5); g.lineTo(W - padX, y + 0.5); g.stroke();
+    }
+
+    var y = padY + 10;
+
+    spaced('@FEEDINGNCARE', padX, y + 26, fSans(26, 700), CARD.gold, 5);
+
+    var boxW = 126, boxH = 44, bx = W - padX - boxW, by = y - 6;
+    g.strokeStyle = CARD.line; g.lineWidth = 1.5;
+    rr(g, bx, by, boxW, boxH, 5); g.stroke();
+    txt('GEN LAB', bx + boxW / 2, by + 29, fSans(18, 700), CARD.gold, 'center');
+
+    y += 26 + 46;
+    rule(y);
+    y += 44 + SLACK * 0.12;
+
+    spaced('CRESTED GECKO · PAIRING RESULT', padX, y, fSans(19, 700), CARD.dim, 3.2);
+    txt(todayStr(), W - padX, y, fSans(19, 600), CARD.dim, 'right');
+
+    y += 40;
+
+    function parentLine(tagKo, label, top, color) {
+      var lx = padX + 62, maxW = innerW - 62, lh = 46;
+      g.font = fSerif(38, 700);
+      var lines = wrapText(g, label, maxW);
+      var i;
+      txt(tagKo, padX, top + 33, fSans(26, 700), color);
+      for (i = 0; i < lines.length; i++) {
+        txt(lines[i], lx, top + 33 + i * lh, fSerif(38, 700), CARD.text);
+      }
+      return top + 33 + (lines.length - 1) * lh;
+    }
+
+    y = parentLine('부', E.parentLabel(res.sire), y, CARD.gold);
+    y += 46;
+    y = parentLine('모', E.parentLabel(res.dam), y, CARD.green);
+
+    y += 40 + SLACK * 0.18;
+    rule(y);
+    y += 60 + SLACK * 0.10;
+
+    var bars = cardRows(res);
+    var hero = bars[0] || { name: '—', p: 0 };
+
+    var heroSize = Math.round(62 + 10 * (VS - 1));
+    var nameW = innerW * 0.60;
+    g.font = fSerif(heroSize, 700);
+    var hlines = wrapText(g, hero.name, nameW);
+    var hh = Math.round(heroSize + 10), i;
+    for (i = 0; i < hlines.length; i++) {
+      txt(hlines[i], padX, y + i * hh, fSerif(heroSize, 700), hero.lethal ? CARD.danger : CARD.text);
+    }
+
+    var numTxt = E.fmtPct(hero.p);
+    txt(numTxt, W - padX - 40, y + 4, fNum(Math.round(120 + 16 * (VS - 1))), hero.lethal ? CARD.danger : CARD.gold, 'right');
+    txt('%', W - padX - 34, y - 40, fSans(32, 700), hero.lethal ? CARD.danger : CARD.gold);
+
+    y += (hlines.length - 1) * hh + 44;
+    txt(viableOnly && res.lethal > 0 ? '살아 나온 개체 기준 1위' : '가장 많이 나오는 결과', padX, y, fSans(24, 600), CARD.dim);
+
+    y += 40 + SLACK * 0.10;
+    rule(y);
+    y += 44;
+
+    spaced('TOP OUTCOMES', padX, y, fSans(18, 700), CARD.dim, 3);
+    txt('알 1개 기준', W - padX, y, fSans(19, 600), CARD.dim, 'right');
+
+    y += 12;
+    var rowGap = Math.round(22 + 14 * (VS - 1));
+    var barH = Math.round(9 + 3 * (VS - 1));
+    bars.forEach(function (r) {
+      y += rowGap;
+      var col = r.lethal ? CARD.danger : CARD.text2;
+      txt(r.name, padX, y + 24, fSans(29, 600), col);
+      txt(E.fmtPct(r.p) + '%', W - padX, y + 24, fSans(30, 700), r.lethal ? CARD.danger : CARD.gold, 'right');
+      var barY = y + 38;
+      g.fillStyle = 'rgba(255,255,255,.07)';
+      rr(g, padX, barY, innerW, barH, 4.5); g.fill();
+      var w = Math.max(innerW * Math.min(r.p, 1), 8);
+      var grad = g.createLinearGradient(padX, 0, padX + innerW, 0);
+      if (r.lethal) { grad.addColorStop(0, '#8a4b3c'); grad.addColorStop(1, CARD.danger); }
+      else { grad.addColorStop(0, CARD.gold); grad.addColorStop(1, CARD.gold2); }
+      g.fillStyle = grad;
+      rr(g, padX, barY, w, barH, 4.5); g.fill();
+      y = barY + barH;
+    });
+
+    var dangerRows = res.rows.filter(function (r) { return r.risk && r.risk.level === 'danger'; });
+    var badge;
+    if (res.lethal > 0 && !viableOnly) {
+      badge = {
+        fill: 'rgba(224,128,99,.12)', stroke: 'rgba(224,128,99,.5)', color: CARD.danger,
+        title: '권장하지 않는 조합 · 치사 ' + E.fmtPct(res.lethal) + '%',
+        body: '동형 슈퍼릴리는 부화하지 않거나 수일 내 사망합니다.'
+      };
+    } else if (dangerRows.length) {
+      var d0 = dangerRows[0];
+      badge = {
+        fill: 'rgba(224,128,99,.12)', stroke: 'rgba(224,128,99,.5)', color: CARD.danger,
+        title: '건강 위험 결과 포함 · ' + d0.name,
+        body: '비공 협착·척추 기형·조기 사망이 보고된 모프입니다.'
+      };
+    } else {
+      badge = {
+        fill: 'rgba(131,168,146,.12)', stroke: 'rgba(131,168,146,.45)', color: CARD.green,
+        title: '안전 조합',
+        body: '치사·기형 위험이 보고된 결과가 없습니다.'
+      };
+    }
+
+    var bH = 104;
+    var footTop = H - padY - 96;
+    var footLine = '확률은 알 1개 기준 기대값입니다. 크레는 보통 2개씩 산란해 실제 결과는 크게 흔들릴 수 있습니다.';
+    g.font = fSans(20, 500);
+    var fl = wrapText(g, footLine, innerW);
+    var tailH = bH + 34 + (fl.length - 1) * 30;
+    var room = footTop - 28 - y;
+    y += Math.max(34, (room - tailH) / 2);
+
+    g.fillStyle = badge.fill;
+    rr(g, padX, y, innerW, bH, 10); g.fill();
+    g.strokeStyle = badge.stroke; g.lineWidth = 1.5;
+    rr(g, padX, y, innerW, bH, 10); g.stroke();
+    txt(badge.title, padX + 26, y + 44, fSans(27, 700), badge.color);
+    txt(badge.body, padX + 26, y + 78, fSans(21, 500), CARD.text2);
+    y += bH;
+
+    y += 34;
+    fl.forEach(function (ln, k) { txt(ln, padX, y + k * 30, fSans(20, 500), CARD.dim); });
+    y += (fl.length - 1) * 30 + 40;
+
+    y = Math.min(H - padY - 96, Math.max(y, footTop));
+    rule(y - 28, 'rgba(201,165,95,.18)');
+    spaced('인스타 @feedingncare 무료 모프 유전 계산기', padX, y + 18, fSans(25, 700), CARD.gold, 0.6);
+    txt('@FEEDINGNCARE · GEN LAB', W - padX, y + 18, fSans(18, 700), CARD.dim, 'right');
+    txt('모프 유전 계산기 · 짝/브리딩 상담은 인스타 DM', padX, y + 54, fSans(19, 500), CARD.dim);
+
+    return cv;
+  }
+
+  function downloadCard() {
+    var res = E.predict(state.sire, state.dam);
+    try {
+      var cv = drawCard(res, cardFmt);
+      if (!cv) { toast('이 화면에서는 카드를 만들 수 없습니다'); return; }
+      var url = cv.toDataURL('image/png');
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'feedingncare_morph_card.png';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 5000);
+      toast(cardFmt === 'story' ? '스토리 카드(9:16) PNG를 저장했습니다' : '피드 카드(4:5) PNG를 저장했습니다');
+    } catch (e) {
+      toast('이 화면에서는 저장이 막혀 있습니다');
+    }
+  }
+
+  /* ---------------- 탭 ---------------- */
+  function setView(v) {
+    view = v;
+    document.getElementById('viewPair').hidden = v !== 'pair';
+    document.getElementById('viewReverse').hidden = v !== 'reverse';
+    document.getElementById('tabPair').setAttribute('aria-selected', v === 'pair' ? 'true' : 'false');
+    document.getElementById('tabRev').setAttribute('aria-selected', v === 'reverse' ? 'true' : 'false');
+    try { window.sessionStorage.setItem('cre.view', v); } catch (e) {}
+    if (v === 'reverse') renderReverse();
+    if (v !== 'pair') pill.classList.remove('show');
+  }
+
+  /* ---------------- 역산 탭 ---------------- */
+  function buildTargets() {
+    var host = document.getElementById('targetGrid');
+    host.innerHTML = E.TARGETS.map(function (t) {
+      return '<button type="button" class="tchip' + (t.risky ? ' risk' : '') + '" data-target="' + t.id + '" aria-pressed="false" title="' + esc(t.desc) + '">' + esc(t.name) + '</button>';
+    }).join('');
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-target]');
+      if (!b) return;
+      revTarget = b.getAttribute('data-target');
+      writeKey('rev.target', revTarget);
+      syncTargets();
+      renderReverse();
+    });
+  }
+
+  function syncTargets() {
+    document.querySelectorAll('[data-target]').forEach(function (b) {
+      var on = b.getAttribute('data-target') === revTarget;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function syncMineSum() {
+    var el = document.querySelector('[data-sum="mine"]');
+    if (el) el.textContent = E.parentLabel(state.mine);
+  }
+
+  function applyMineUI() {
+    var t = document.getElementById('mineToggle');
+    t.setAttribute('aria-pressed', revMine ? 'true' : 'false');
+    t.textContent = revMine ? '내 개체 지정 해제' : '내 개체 모프 지정하기';
+    document.getElementById('mineBody').hidden = !revMine;
+    syncMineSum();
+  }
+
+  function revCardHtml(e, idx, kind) {
+    var left = revMine ? '내 개체' : E.parentLabel(e.sire);
+    var right = E.parentLabel(e.dam);
+    var pct = E.fmtPct(e.p);
+    var w = Math.max(e.p * 100, 2);
+    var meta = [];
+    if (e.lethal > 0) meta.push('치사 ' + E.fmtPct(e.lethal) + '%');
+    if (e.others.length) {
+      meta.push('함께 ' + e.others.slice(0, 2).map(function (o) {
+        return o.name + ' ' + E.fmtPct(o.p) + '%';
+      }).join(' · '));
+    }
+    if (!meta.length) meta.push('다른 결과 없음');
+    var badge = '';
+    if (kind === 'danger') badge = '<span class="tagx risk">치사·기형 위험</span>';
+    else if (kind === 'watch') badge = '<span class="tagx watch">부모 개체가 위험 보고 모프</span>';
+    else badge = '<span class="tagx safe">안전</span>';
+
+    var altLine = '';
+    if (kind === 'danger') {
+      var alts = E.alternatives(e.sire, e.dam, 1);
+      if (alts.length) {
+        altLine = '<span class="rc-alt">대신 <b>' + esc(alts[0].label) + '</b> — <em>' + esc(alts[0].topName) + ' ' + E.fmtPct(alts[0].topP) + '% · 위험 없음</em></span>';
+      }
+    }
+
+    return '<button type="button" class="rcard ' + kind + '" data-rev="' + idx + '">' +
+      '<span class="rc-top"><span class="rc-pair">' + esc(left) + ' × ' + esc(right) + '</span><span class="rc-pct">' + pct + '%</span></span>' +
+      '<span class="bar"><i style="width:' + w.toFixed(2) + '%"></i></span>' +
+      '<span class="rc-meta">' + esc(meta.join(' · ')) + '</span>' +
+      '<span class="rc-tags">' + badge + (e.watchProb > 0 ? '<span class="tagx watch">정보 부족 결과 포함</span>' : '') + '</span>' +
+      altLine +
+      '</button>';
+  }
+
+  function renderReverse() {
+    var out = document.getElementById('revOut');
+    var note = document.getElementById('targetNote');
+    if (!out) return;
+    var t = null;
+    E.TARGETS.forEach(function (x) { if (x.id === revTarget) t = x; });
+    if (!t) {
+      note.textContent = '';
+      out.innerHTML = '<div class="rp"><div class="rhead"><h3>추천 부모 조합</h3><span>목표를 고르세요</span></div>' +
+        '<p class="rempty">위에서 목표 모프를 하나 고르면, 어떤 짝을 붙여야 하는지 확률순으로 나옵니다.</p></div>';
+      return;
+    }
+    note.textContent = t.risky ? '이 모프는 그 자체가 치사·기형 위험 보고가 있어, 아래 추천은 참고용입니다.' : '';
+
+    var key = revTarget + '|' + (revMine ? E.parentKey(state.mine) : '-');
+    var data = revCache[key];
+    if (!data) {
+      data = E.reverse(revTarget, revMine ? state.mine : null, { limit: 3, watch: 2, danger: 3 });
+      revCache[key] = data;
+    }
+    if (!data) { out.innerHTML = ''; return; }
+
+    var main = data.safe.concat(data.watch);
+    revList = main.concat(data.danger);
+
+    var html = '<div class="rp">';
+    html += '<div class="rhead"><h3>' + (revMine ? '내 개체에 붙일 짝' : '추천 부모 조합') + '</h3>' +
+            '<span>' + (revMine ? '내 개체 기준' : '확률순 · 안전 우선') + '</span></div>';
+    if (!main.length) {
+      html += '<p class="rempty">' + (revMine
+        ? '이 개체로는 목표 모프가 나오는 짝이 없습니다. 개체 모프를 다시 확인하거나 다른 목표를 골라보세요.'
+        : '안전한 조합이 없습니다. 아래 주의 조합을 참고하세요.') + '</p>';
+    } else {
+      main.forEach(function (e, i) {
+        html += revCardHtml(e, i, e.group === 'watch' ? 'watch' : 'safe');
+      });
+      html += '<p class="fineprint">카드를 누르면 그 조합이 <b>자손 계산</b> 탭에 세팅되고 퍼넷 사각형까지 열립니다.</p>';
+    }
+    html += '</div>';
+
+    if (data.danger.length) {
+      html += '<div class="rp dangerwrap"><div class="rhead"><h3>⚠ 주의 조합</h3><span>치사 · 기형 위험</span></div>';
+      html += '<p class="rwarn">슈퍼릴리(치사)·루왁·소락·슈퍼카푸·슈퍼세이블처럼 치사나 기형 위험이 보고된 결과가 섞인 조합입니다. 목표를 그대로 노린다면 위의 안전 조합을 먼저 보세요.</p>';
+      data.danger.forEach(function (e, i) { html += revCardHtml(e, main.length + i, 'danger'); });
+      var dcount = data.counts.danger;
+      if (dcount > data.danger.length) {
+        html += '<p class="fineprint">같은 위험 분포의 조합이 ' + dcount + '가지 더 있습니다.</p>';
+      }
+      html += '</div>';
+    }
+
+    out.innerHTML = html;
+  }
+
+  /* ---------------- 조합 적용 ---------------- */
+  function toState(p) {
+    var b = blank();
+    b.lilly = p.lilly ? 1 : 0;
+    b.complex = E.canonCx(p.complex);
+    b.axan = [0, 1, 2].indexOf(Number(p.axan)) >= 0 ? Number(p.axan) : 0;
+    b.phantom = [0, 1, 2].indexOf(Number(p.phantom)) >= 0 ? Number(p.phantom) : 0;
+    return b;
+  }
+
+  function applyPair(sire, dam, openPmx) {
+    state.sire = toState(sire);
+    state.dam = toState(dam);
+    expanded = false;
+    saveAll();
+    setView('pair');
+    render();
+    var det = document.getElementById('pmx');
+    if (det) det.open = !!openPmx;
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('자손 계산 탭에 조합을 세팅했습니다');
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  function applyPreset(p) {
+    state.sire = Object.assign(blank(), p.sire ? JSON.parse(JSON.stringify(p.sire)) : {});
+    state.dam = Object.assign(blank(), p.dam ? JSON.parse(JSON.stringify(p.dam)) : {});
+    state.sire.poly = {}; state.dam.poly = {};
+    expanded = false;
+    saveAll();
+    render();
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function saveAll() {
+    ['sire', 'dam'].forEach(function (side) {
+      var p = state[side];
+      writeKey(side + '.lilly', p.lilly);
+      writeKey(side + '.complex', p.complex);
+      writeKey(side + '.axan', p.axan);
+      writeKey(side + '.phantom', p.phantom);
+      POLY.forEach(function (t) { writeKey(side + '.poly.' + t.id, p.poly[t.id] ? 1 : 0); });
+    });
+    var m = state.mine;
+    writeKey('mine.lilly', m.lilly);
+    writeKey('mine.complex', m.complex);
+    writeKey('mine.axan', m.axan);
+    writeKey('mine.phantom', m.phantom);
+  }
+
+  function onTraitClick(e) {
+    var btn = e.target.closest('button[data-side]');
+    if (!btn) return;
+    var side = btn.getAttribute('data-side');
+    var polyId = btn.getAttribute('data-poly');
+    if (polyId) {
+      var cur = !!state[side].poly[polyId];
+      if (cur) delete state[side].poly[polyId]; else state[side].poly[polyId] = true;
+      writeKey(side + '.poly.' + polyId, cur ? 0 : 1);
+    } else {
+      var trait = btn.getAttribute('data-trait');
+      var v = btn.getAttribute('data-v');
+      state[side][trait] = (trait === 'complex') ? E.canonCx(v) : Number(v);
+      writeKey(side + '.' + trait, state[side][trait]);
+    }
+    if (side === 'mine') {
+      syncMineSum();
+      renderReverse();
+      return;
+    }
+    expanded = false;
+    render();
+  }
+
+  function bindEvents() {
+    document.querySelector('.parents').addEventListener('click', onTraitClick);
+    var mc = document.getElementById('mineCard');
+    if (mc) mc.addEventListener('click', onTraitClick);
+
+    document.querySelector('.tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-view]');
+      if (!b) return;
+      setView(b.getAttribute('data-view'));
+    });
+
+    document.getElementById('viableBtn').addEventListener('click', function () {
+      viableOnly = !viableOnly;
+      render();
+    });
+    document.getElementById('moreBtn').addEventListener('click', function () {
+      expanded = !expanded;
+      render();
+    });
+    document.getElementById('saveBtn').addEventListener('click', downloadTxt);
+    document.getElementById('cardBtn').addEventListener('click', downloadCard);
+
+    document.querySelector('.sharefoot').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fmt]');
+      if (!b) return;
+      cardFmt = b.getAttribute('data-fmt');
+      writeKey('card.fmt', cardFmt);
+      syncFmt();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      state.sire = blank(); state.dam = blank();
+      state.sire.lilly = 1;
+      expanded = false;
+      saveAll();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('초기화했습니다');
+    });
+
+    document.getElementById('banner').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-alt]');
+      if (!b) return;
+      var a = lastAlts[Number(b.getAttribute('data-alt'))];
+      if (!a) return;
+      applyPair(a.sire, a.dam, false);
+    });
+
+    document.getElementById('revOut').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rev]');
+      if (!b) return;
+      var entry = revList[Number(b.getAttribute('data-rev'))];
+      if (!entry) return;
+      applyPair(entry.sire, entry.dam, true);
+    });
+
+    document.getElementById('mineToggle').addEventListener('click', function () {
+      revMine = !revMine;
+      writeKey('rev.mine', revMine ? 1 : 0);
+      applyMineUI();
+      renderReverse();
+      if (revMine) {
+        var body = document.getElementById('mineBody');
+        setTimeout(function () { body.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+      }
+    });
+
+    pill.addEventListener('click', function () {
+      document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  function syncFmt() {
+    document.querySelectorAll('[data-fmt]').forEach(function (b) {
+      var on = b.getAttribute('data-fmt') === cardFmt;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderPresets() {
+    var host = document.getElementById('presetbar');
+    host.innerHTML = PRESETS.map(function (p, i) {
+      return '<button type="button" class="preset' + (p.danger ? ' danger' : '') + '" data-preset="' + i + '">' + p.label + '<small>' + p.hint + '</small></button>';
+    }).join('') + '<button type="button" class="reset" id="resetChip">초기화</button>';
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-preset]');
+      if (b) { applyPreset(PRESETS[Number(b.getAttribute('data-preset'))]); return; }
+      if (e.target.closest('#resetChip')) document.getElementById('resetBtn').click();
+    });
+  }
+
+  function init() {
+    var loaded = loadState();
+    state = { sire: loaded.sire, dam: loaded.dam, mine: loaded.mine };
+    buildParents();
+    renderPresets();
+    buildTargets();
+    bindEvents();
+
+    var savedTarget = readKey('rev.target');
+    if (savedTarget) {
+      E.TARGETS.forEach(function (t) { if (t.id === savedTarget) revTarget = savedTarget; });
+    }
+    revMine = readKey('rev.mine') === '1';
+    applyMineUI();
+    syncTargets();
+
+    var f = readKey('card.fmt');
+    if (f === 'story' || f === 'feed') cardFmt = f;
+    syncFmt();
+
+    if (loaded.fresh) saveAll();
+    render();
+
+    var v = null;
+    try { v = window.sessionStorage.getItem('cre.view'); } catch (e) {}
+    setView(v === 'reverse' ? 'reverse' : 'pair');
+    watchResult();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
