@@ -92,6 +92,9 @@ document.currentScript.remove();
 <meta name="twitter:description" content="크레스티드 게코 모프 교배 확률 계산 · 목표 모프 역산. 알 1개 기준 확률과 브리딩 노트를 바로 보여줍니다.">
 <meta name="twitter:image" content="https://leeeee9.github.io/gecko-ranking/og-image.png">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="fonts/Pretendard-Regular.subset.1b6eb6ba.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/Pretendard-Bold.subset.23015e23.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fonts/Hahmlet-Bold.2700caab.woff" as="font" type="font/woff" crossorigin>
 <style>
   :root{
     --bg:#0b0d0c;
@@ -2032,7 +2035,7 @@ document.currentScript.remove();
     return cv;
   }
 
-  function downloadCard() {
+  function renderCardFile() {
     var res = E.predict(state.sire, state.dam);
     try {
       var cv = drawCard(res, cardFmt);
@@ -2048,6 +2051,31 @@ document.currentScript.remove();
     } catch (e) {
       toast('이 화면에서는 저장이 막혀 있습니다');
     }
+  }
+  var cardBusy = false;
+  function downloadCard() {
+    if (cardBusy) return;
+    if (!document.fonts || typeof document.fonts.load !== 'function') { renderCardFile(); return; }
+    var sample = '크레스티드 게코 모프 유전 계산기 0123456789%'; 
+    var loads = [];
+    try {
+      loads = [
+        document.fonts.load('400 20px Pretendard', sample),
+        document.fonts.load('600 20px Pretendard', sample),
+        document.fonts.load('700 20px Pretendard', sample),
+        document.fonts.load('400 20px Hahmlet', sample),
+        document.fonts.load('700 20px Hahmlet', sample),
+        document.fonts.load('400 20px "Bodoni Moda"', '0123456789%'),
+        document.fonts.load('700 20px "Bodoni Moda"', '0123456789%')
+      ];
+    } catch (e) { renderCardFile(); return; }
+    cardBusy = true;
+    var fired = false;
+    var go = function () { if (fired) return; fired = true; cardBusy = false; renderCardFile(); };
+    var timer = setTimeout(go, 4000);
+    if (typeof Promise !== 'undefined') {
+      Promise.all(loads).then(function () { clearTimeout(timer); go(); }, function () { clearTimeout(timer); go(); });
+    } else { clearTimeout(timer); go(); }
   }
 
   /* ---------------- 탭 ---------------- */
