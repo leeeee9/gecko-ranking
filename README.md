@@ -95,3 +95,29 @@ curl -s -X POST localhost:5000/api/score -H 'Content-Type: application/json' \
 - `requirements.txt` — flask, flask-cors, gunicorn, psycopg[binary]
 - `render.yaml` — Render Blueprint 정의
 - `.gitignore` — DB·비밀값·캐시 제외
+
+---
+
+## v2.2.0 — 개인 브리더 커뮤니티 API (`/api/community/*`)
+
+크레 모프 판독기 안드로이드 앱의 커뮤니티 탭이 쓰는 로그인 없는 게시판입니다(기기 UUID + 글/댓글 4자리 PIN).
+같은 서버·같은 `DATABASE_URL`(Neon)에 새 테이블을 만들며, 랭킹 테이블/엔드포인트와는 완전히 분리되어 있습니다.
+코드는 `community.py` (Blueprint) 이고 `app.py` 에서 등록합니다. 로컬 검증은 `python selftest_community.py`.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/api/community/health` | 콜드스타트 워밍업 |
+| GET | `/api/community/posts?board=all\|morph_q\|sale\|showcase\|qna&deviceId=…&limit=20&offset=0` | 글 목록 (숨김·차단 작성자 제외, 최신순) |
+| GET | `/api/community/posts/<id>?deviceId=…` | 상세 + 댓글 |
+| GET | `/api/community/posts/<id>/image/<idx>` | 첨부 JPEG 바이너리 |
+| POST | `/api/community/posts` | 글쓰기 — `board,title,body,nickname,pin,deviceId,imageBase64,contactUrl,priceText,morphSummary` |
+| DELETE | `/api/community/posts/<id>` | `{pin}` 검증 후 삭제 |
+| POST | `/api/community/posts/<id>/comments` | 댓글 — `nickname,body,pin,deviceId` |
+| DELETE | `/api/community/comments/<id>` | `{pin}` 검증 후 삭제 |
+| POST | `/api/community/reports` | `targetType=post\|comment, targetId, deviceId, reason` — 서로 다른 기기 3건 누적 시 자동 숨김 |
+| POST | `/api/community/blocks` | `blockerDeviceId, blockedDeviceId` |
+
+규칙: 개인 분양(`sale`)은 `deviceId` 기준 KST 당일 1건(초과 시 429 `sale_daily_limit`) · 글 30초/댓글 10초 쿨다운 ·
+금지어·도배 필터(`banned_word`) · 사진 최대 2장, 1장 300KB 이하 JPEG/PNG · 닉네임 빈칸이면 `익명 브리더` ·
+시드 글 8개(4개 게시판) + 시드 댓글 3개가 `ON CONFLICT DO NOTHING` 으로 idempotent 하게 들어갑니다.
+새 테이블: `community_posts`, `community_post_images`, `community_comments`, `community_reports`, `community_blocks`, `community_meta`.

@@ -58,7 +58,13 @@ CHAMPION = {
 
 app = Flask(__name__)
 # 게임은 미니앱/웹뷰 등 어디서든(출처가 다름) 부를 수 있어야 하므로 전체 허용.
-CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "OPTIONS"], send_wildcard=True)
+CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "DELETE", "OPTIONS"], send_wildcard=True)
+
+# v2.2.0 — 크레 모프 판독기 개인 브리더 커뮤니티 API (/api/community/*).
+# 랭킹 테이블·엔드포인트와 완전히 분리된 Blueprint 로 붙인다.
+from community import community_bp  # noqa: E402
+
+app.register_blueprint(community_bp)
 
 _schema_lock = threading.Lock()
 _schema_ready = {"pg": False, "sqlite": False}
@@ -275,7 +281,8 @@ def index():
         "<h1 style='color:#fde047'>🦎 gecko-ranking</h1>"
         "<p>크레 모프 운빨디펜스 외부 랭킹 API가 동작 중입니다.</p>"
         "<ul><li>GET /api/health</li><li>GET /api/load</li><li>GET /api/rankings</li>"
-        "<li>POST /api/score</li></ul></body>"
+        "<li>POST /api/score</li><li>GET /api/community/health</li><li>GET /api/community/posts</li>"
+        "<li>POST /api/community/posts</li></ul></body>"
     )
 
 
