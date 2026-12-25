@@ -141,14 +141,17 @@ check("report 3 -> autoHidden", r.get("reportCount") == 3 and r.get("autoHidden"
 check("hidden post excluded from list", all(p["id"] != new_id for p in c.get("/api/community/posts?board=all").get_json()["posts"]))
 check("hidden post detail 404", c.get("/api/community/posts/%s" % new_id).status_code == 404)
 
-# ---- block: hide author's posts from blocker ----
-r = c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedDeviceId": CM.SEED_AUTHOR_FEED}).get_json()
+# ---- block: hide author's posts from blocker (공개용 authorKey 로 지정) ----
+feed_key = next(p["authorKey"] for p in posts if p["nickname"] == "피딩앤케어")
+check("authorKey is 16-char hash (not raw device id)", len(feed_key) == 16 and feed_key != CM.SEED_AUTHOR_FEED, feed_key)
+check("raw device_id never exposed", all("deviceId" not in p and "device_id" not in p for p in posts))
+r = c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedAuthorKey": feed_key}).get_json()
 check("block ok", r.get("ok") is True, r)
 lst_blocked = c.get("/api/community/posts?board=all&deviceId=%s" % dev1).get_json()["posts"]
 check("blocked author posts excluded", all(p["nickname"] != "피딩앤케어" for p in lst_blocked))
 lst_other = c.get("/api/community/posts?board=all&deviceId=%s" % dev2).get_json()["posts"]
 check("block does not affect other device", any(p["nickname"] == "피딩앤케어" for p in lst_other))
-check("self block rejected", c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedDeviceId": dev1}).status_code == 400)
+check("self block rejected", c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedAuthorKey": CM.author_key(dev1)}).status_code == 400)
 
 # ---- delete post ----
 r = c.post("/api/community/posts", json={**valid, "deviceId": dev3, "title": "삭제 테스트"})

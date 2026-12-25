@@ -115,7 +115,7 @@ curl -s -X POST localhost:5000/api/score -H 'Content-Type: application/json' \
 | POST | `/api/community/posts/<id>/comments` | 댓글 — `nickname,body,pin,deviceId` |
 | DELETE | `/api/community/comments/<id>` | `{pin}` 검증 후 삭제 |
 | POST | `/api/community/reports` | `targetType=post\|comment, targetId, deviceId, reason` — 서로 다른 기기 3건 누적 시 자동 숨김 |
-| POST | `/api/community/blocks` | `blockerDeviceId, blockedDeviceId` |
+| POST | `/api/community/blocks` | `blockerDeviceId, blockedAuthorKey` (글·댓글 응답의 공개용 `authorKey` 16자 해시 — 기기 UUID 원문은 노출하지 않음) |
 
 규칙: 개인 분양(`sale`)은 `deviceId` 기준 KST 당일 1건(초과 시 429 `sale_daily_limit`) · 글 30초/댓글 10초 쿨다운 ·
 금지어·도배 필터(`banned_word`) · 사진 최대 2장, 1장 300KB 이하 JPEG/PNG · 닉네임 빈칸이면 `익명 브리더` ·

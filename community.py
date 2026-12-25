@@ -128,6 +128,7 @@ def _tables_sql():
             contact_url TEXT NOT NULL DEFAULT '',
             price_text TEXT NOT NULL DEFAULT '',
             morph_summary TEXT NOT NULL DEFAULT '',
+            author_key TEXT NOT NULL DEFAULT '',
             hidden INTEGER NOT NULL DEFAULT 0,
             created_at BIGINT NOT NULL,
             updated_at BIGINT NOT NULL
@@ -147,6 +148,7 @@ def _tables_sql():
             body TEXT NOT NULL,
             pin_hash TEXT NOT NULL,
             device_id TEXT NOT NULL,
+            author_key TEXT NOT NULL DEFAULT '',
             hidden INTEGER NOT NULL DEFAULT 0,
             created_at BIGINT NOT NULL
         )""",
@@ -161,9 +163,9 @@ def _tables_sql():
         )""",
         """CREATE TABLE IF NOT EXISTS community_blocks (
             blocker_device_id TEXT NOT NULL,
-            blocked_device_id TEXT NOT NULL,
+            blocked_author_key TEXT NOT NULL,
             created_at BIGINT NOT NULL,
-            PRIMARY KEY (blocker_device_id, blocked_device_id)
+            PRIMARY KEY (blocker_device_id, blocked_author_key)
         )""",
         """CREATE TABLE IF NOT EXISTS community_meta (
             key TEXT PRIMARY KEY,
@@ -222,6 +224,11 @@ def _now_ms():
 
 def pin_hash(pin):
     return hashlib.sha256(("gecko-community-v1:" + str(pin)).encode("utf-8")).hexdigest()
+
+
+def author_key(device_id):
+    """공개용 작성자 식별키 — 기기 UUID 원문은 절대 내려보내지 않고 이 해시(16자)만 쓴다(차단 대상 지정용)."""
+    return hashlib.sha256(("gecko-author-v1:" + str(device_id or "")).encode("utf-8")).hexdigest()[:16]
 
 
 def _iso(ms):
@@ -409,17 +416,18 @@ def _seed_posts(conn, is_pg):
             created = now - mins * 60 * 1000
             _exec(
                 conn, is_pg,
-                "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, hidden, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, 0, ?, ?) ON CONFLICT (id) DO NOTHING",
-                (pid, board, title, body, nick, pin_hash("0000"), dev, price, morph, created, created),
+                "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, author_key, hidden, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, 0, ?, ?) ON CONFLICT (id) DO NOTHING",
+                (pid, board, title, body, nick, pin_hash("0000"), dev, price, morph, author_key(dev), created, created),
             )
         for (cid, post_id, nick, body, mins) in SEED_COMMENTS:
             created = now - mins * 60 * 1000
+            sd = SEED_AUTHOR_ANON if nick == "익명 브리더" else SEED_AUTHOR_FEED
             _exec(
                 conn, is_pg,
-                "INSERT INTO community_comments (id, post_id, nickname, body, pin_hash, device_id, hidden, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT (id) DO NOTHING",
-                (cid, post_id, nick, body, pin_hash("0000"), SEED_AUTHOR_ANON if nick == "익명 브리더" else SEED_AUTHOR_FEED, created),
+                "INSERT INTO community_comments (id, post_id, nickname, body, pin_hash, device_id, author_key, hidden, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT (id) DO NOTHING",
+                (cid, post_id, nick, body, pin_hash("0000"), sd, author_key(sd), created),
             )
         _exec(
             conn, is_pg,
@@ -453,6 +461,7 @@ def _post_dict(row, device_id=""):
         "imageCount": image_count,
         "hasImage": image_count > 0,
         "imageUrls": ["/api/community/posts/%s/image/%d" % (pid, i) for i in range(image_count)],
+        "authorKey": row.get("author_key") or "",
         "isSeed": pid.startswith("seed-"),
         "hidden": bool(int(row.get("hidden") or 0)),
         "mine": bool(device_id) and row.get("device_id") == device_id,
@@ -468,6 +477,7 @@ def _comment_dict(row, device_id=""):
         "postId": row["post_id"],
         "nickname": row["nickname"],
         "body": row["body"],
+        "authorKey": row.get("author_key") or "",
         "isSeed": row["id"].startswith("seed-"),
         "mine": bool(device_id) and row.get("device_id") == device_id,
         "createdAt": int(row["created_at"]),
@@ -521,7 +531,7 @@ def community_list_posts():
             where.append("p.board = ?")
             params.append(board)
         if device_id:
-            where.append("p.device_id NOT IN (SELECT blocked_device_id FROM community_blocks WHERE blocker_device_id = ?)")
+            where.append("p.author_key NOT IN (SELECT blocked_author_key FROM community_blocks WHERE blocker_device_id = ?)")
             params.append(device_id)
         where_sql = " WHERE " + " AND ".join(where)
         total_row = _one(conn, is_pg, "SELECT COUNT(*) AS c FROM community_posts p" + where_sql, tuple(params))
@@ -561,7 +571,7 @@ def community_get_post(post_id):
             comments = _exec(
                 conn, is_pg,
                 "SELECT * FROM community_comments WHERE post_id = ? AND hidden = 0 "
-                "AND device_id NOT IN (SELECT blocked_device_id FROM community_blocks WHERE blocker_device_id = ?) "
+                "AND author_key NOT IN (SELECT blocked_author_key FROM community_blocks WHERE blocker_device_id = ?) "
                 "ORDER BY created_at ASC, id ASC",
                 (post_id, device_id),
             )
@@ -695,9 +705,9 @@ def community_create_post():
         pid = "p-" + uuid.uuid4().hex[:16]
         _exec(
             conn, is_pg,
-            "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, hidden, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-            (pid, board, title, body, nickname, pin_hash(pin), device_id, contact_url, price_text, morph_summary, now, now),
+            "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, author_key, hidden, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+            (pid, board, title, body, nickname, pin_hash(pin), device_id, contact_url, price_text, morph_summary, author_key(device_id), now, now),
         )
         for i, (mime, b64, nbytes) in enumerate(images):
             _exec(
@@ -785,9 +795,9 @@ def community_create_comment(post_id):
         cid = "c-" + uuid.uuid4().hex[:16]
         _exec(
             conn, is_pg,
-            "INSERT INTO community_comments (id, post_id, nickname, body, pin_hash, device_id, hidden, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
-            (cid, post_id, nickname, body, pin_hash(pin), device_id, now),
+            "INSERT INTO community_comments (id, post_id, nickname, body, pin_hash, device_id, author_key, hidden, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)",
+            (cid, post_id, nickname, body, pin_hash(pin), device_id, author_key(device_id), now),
         )
         row = _one(conn, is_pg, "SELECT * FROM community_comments WHERE id = ?", (cid,))
     except Exception:
@@ -883,10 +893,13 @@ def community_report():
 def community_block():
     data = request.get_json(silent=True) or {}
     blocker = str(data.get("blockerDeviceId") or "").strip()
-    blocked = str(data.get("blockedDeviceId") or "").strip()
-    if not is_valid_device_id(blocker) or not is_valid_device_id(blocked):
+    # 앱은 공개용 authorKey 를 보낸다. (예전 호환: blockedDeviceId 로 기기 UUID 가 오면 해시로 바꿔 저장)
+    blocked_key = str(data.get("blockedAuthorKey") or "").strip()
+    if not blocked_key and data.get("blockedDeviceId"):
+        blocked_key = author_key(str(data.get("blockedDeviceId")).strip())
+    if not is_valid_device_id(blocker) or not blocked_key:
         return _err("bad_device_id", "차단 정보가 올바르지 않아요")
-    if blocker == blocked:
+    if blocked_key == author_key(blocker):
         return _err("bad_device_id", "자기 자신은 차단할 수 없어요")
     try:
         conn, is_pg = get_db()
@@ -895,15 +908,15 @@ def community_block():
     try:
         _exec(
             conn, is_pg,
-            "INSERT INTO community_blocks (blocker_device_id, blocked_device_id, created_at) VALUES (?, ?, ?) "
-            "ON CONFLICT (blocker_device_id, blocked_device_id) DO NOTHING",
-            (blocker, blocked, _now_ms()),
+            "INSERT INTO community_blocks (blocker_device_id, blocked_author_key, created_at) VALUES (?, ?, ?) "
+            "ON CONFLICT (blocker_device_id, blocked_author_key) DO NOTHING",
+            (blocker, blocked_key, _now_ms()),
         )
     except Exception:
         return jsonify(ok=False, error="storage_unavailable"), 503
     finally:
         close_db(conn, is_pg)
-    return jsonify(ok=True, blocked=blocked)
+    return jsonify(ok=True, blockedAuthorKey=blocked_key)
 
 
 # ---------------------------------------------------------------------------------------------
