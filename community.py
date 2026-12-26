@@ -1,27 +1,43 @@
 """
-크레 모프 판독기 v2.2.0 — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
+크레 모프 판독기 v2.2.1 — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
 
-- 로그인 없음(장벽 0): 기기 UUID(deviceId) + 글/댓글마다 4자리 PIN(해시 저장)으로 삭제를 보호한다.
+- 로그인 없음(장벽 0): 기기 UUID(deviceId) + 글/댓글마다 4자리 PIN(PBKDF2 해시 저장)으로 삭제·관리 보호.
 - 기존 랭킹 API(/api/health, /api/load, /api/rankings, /api/score)와 같은 서버·같은 DB(DATABASE_URL)를 쓰되
   테이블/경로/함수는 완전히 분리되어 있어 랭킹 기능은 그대로 유지된다.
+
+v2.2.1 변경점
+-------------
+1) 좋아요(하트) + 인기순 정렬: posts.like_count 반정규화 + post_likes(UNIQUE post_id, device_uuid)
+   POST /posts/<id>/like (토글) · GET /posts?sort=latest|popular (인기 = 최근 14일 · 동점 최신순)
+2) 게시판 4개 재편: sale(분양) → supplies(용품) → qna(Q&A) → showcase(자랑/일지)
+   구 코드 morph_q / care_qna 는 DB 에 보존 + 읽기 시 qna 로 통합 매핑 · 구 클라이언트 쓰기도 허용
+3) 분양·용품 필수값: 사진 · 지역(region) · 연락 방법(contact_info) · 용품은 숫자 가격(price_krw, 무료=0) · 상태(item_condition)
+4) 당근식 가격 제안하기: price_offers(UNIQUE post_id, offerer_uuid) · 70% 하한 · 작성자 PIN 통과 시에만 목록
+5) 보안: PIN PBKDF2 저장 · 게시글+IP 5회 실패 시 15분 잠금 + 300ms 지연 · 좋아요 IP+UUID 분당 30회 제한
 
 엔드포인트
 ----------
 GET    /api/community/health                         콜드스타트 워밍업
-GET    /api/community/posts?board=all|morph_q|sale|showcase|qna&deviceId=...&limit=20&offset=0
+GET    /api/community/posts?board=all|sale|supplies|qna|showcase&sort=latest|popular&deviceId=...&limit=20&offset=0
 GET    /api/community/posts/<id>?deviceId=...        상세 + 댓글
 GET    /api/community/posts/<id>/image/<idx>         첨부 사진(JPEG) 바이너리
 POST   /api/community/posts                          글쓰기 (개인 분양 sale 1일 1건 · 금지어 · 30초 쿨다운)
 DELETE /api/community/posts/<id>                     {pin} 검증 후 삭제
+POST   /api/community/posts/<id>/like                {deviceId} 좋아요 토글 → {liked, like_count}
+POST   /api/community/posts/<id>/status              {pin, tradeStatus} 거래 상태 변경(작성자 PIN)
+POST   /api/community/posts/<id>/offers              {deviceId, offerPriceKrw, memo, contactInfo} 가격 제안
+POST   /api/community/posts/<id>/offers/list         {pin} 작성자 PIN 통과 시 제안 목록
 POST   /api/community/posts/<id>/comments            댓글
 DELETE /api/community/comments/<id>                  {pin} 검증 후 삭제
 POST   /api/community/reports                        신고 (서로 다른 deviceId 3건 누적 시 자동 hidden)
-POST   /api/community/blocks                         작성자 차단 {blockerDeviceId, blockedDeviceId}
+POST   /api/community/blocks                         작성자 차단 {blockerDeviceId, blockedAuthorKey}
 
-테이블: community_posts · community_post_images · community_comments · community_reports · community_blocks · community_meta
+테이블: community_posts · community_post_images · community_comments · community_reports · community_blocks ·
+        community_meta · post_likes · price_offers · community_pin_attempts
 """
 import base64
 import hashlib
+import hmac
 import os
 import re
 import sqlite3
@@ -46,7 +62,15 @@ PG_CONNECT_TIMEOUT = int(os.environ.get("PG_CONNECT_TIMEOUT", "10"))
 
 community_bp = Blueprint("community", __name__, url_prefix="/api/community")
 
-BOARDS = ("morph_q", "sale", "showcase", "qna")
+# v2.2.1 확정 게시판 순서: ① 분양 → ② 용품 → ③ Q&A → ④ 자랑/일지
+BOARDS = ("sale", "supplies", "qna", "showcase")
+# 구 v2.2.0 코드 보존 + 읽기/쓰기 통합 매핑(DB 에는 옛 값이 남아 있을 수 있다)
+LEGACY_BOARD_MAP = {"morph_q": "qna", "care_qna": "qna"}
+QNA_GROUP = ("qna", "morph_q", "care_qna")
+TRADE_BOARDS = ("sale", "supplies")
+ITEM_CONDITIONS = ("new", "used")
+TRADE_STATUSES = ("open", "reserved", "done")
+
 DEFAULT_NICKNAME = "익명 브리더"
 MAX_NICKNAME = 16
 MAX_TITLE = 80
@@ -54,6 +78,9 @@ MAX_BODY = 2000
 MAX_PRICE = 30
 MAX_MORPH_SUMMARY = 200
 MAX_CONTACT_URL = 300
+MAX_REGION = 30
+MAX_CONTACT_INFO = 200
+MAX_OFFER_MEMO = 200
 MAX_IMEAGE_BYTES = 300 * 1024
 MAX_IMAGES = 2
 MAX_REPORTS_BEFORE_HIDE = 3
@@ -62,6 +89,21 @@ COMMENT_COOLDOWN_MS = 10 * 1000
 DUPLICATE_WINDOW_MS = 10 * 60 * 1000
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 50
+
+MAX_PRICE_KRW = 100_000_000
+OFFER_MIN_RATIO = 0.7
+OFFER_DAILY_LIMIT = 10            # 제안자(기기)당 24시간 신규 제안 최대 10건
+OFFER_IP_HOURLY_LIMIT = 30        # 같은 IP 시간당 제안 요청 최대 30회
+LIKE_RATE_LIMIT = 30              # IP+UUID 좋아요 분당 30회
+LIKE_RATE_WINDOW_MS = 60 * 1000
+POPULAR_WINDOW_MS = 14 * 24 * 60 * 60 * 1000   # 인기순 = 최근 14일 글 대상
+
+# PIN 브루트포스 방어
+PIN_HASH_PREFIX = "pbkdf2_sha256"
+PIN_HASH_ITERATIONS = 120_000
+PIN_MAX_FAILS = 5
+PIN_LOCK_MS = 15 * 60 * 1000
+PIN_FAIL_DELAY_S = 0.3
 
 # 금지어/스팸 필터 — 욕설·업체 대량 도배·스팸 키워드 (소문자 비교)
 BANNED_WORDS = (
@@ -76,6 +118,10 @@ URL_PATTERN = re.compile(r"https?://", re.IGNORECASE)
 _schema_lock = threading.Lock()
 _schema_ready = {"pg": False, "sqlite": False}
 _last_request = {"at": 0.0}
+
+# 인메모리 rate limiter (프로세스별 · 서버 재시작 시 초기화 — 짧은 창 도배 방어용)
+_rl_lock = threading.Lock()
+_rl_events = {}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -115,6 +161,18 @@ def close_db(conn, is_pg):
         pass
 
 
+# community_posts 신규 컬럼(v2.2.1) — 전부 NULL 허용(like_count/accept_offers 만 NOT NULL DEFAULT 0)
+NEW_POST_COLUMNS = (
+    ("like_count", "INTEGER NOT NULL DEFAULT 0"),
+    ("region", "TEXT"),
+    ("contact_info", "TEXT"),
+    ("price_krw", "INTEGER"),
+    ("item_condition", "TEXT"),
+    ("accept_offers", "INTEGER NOT NULL DEFAULT 0"),
+    ("trade_status", "TEXT"),
+)
+
+
 def _tables_sql():
     return [
         """CREATE TABLE IF NOT EXISTS community_posts (
@@ -131,7 +189,14 @@ def _tables_sql():
             author_key TEXT NOT NULL DEFAULT '',
             hidden INTEGER NOT NULL DEFAULT 0,
             created_at BIGINT NOT NULL,
-            updated_at BIGINT NOT NULL
+            updated_at BIGINT NOT NULL,
+            like_count INTEGER NOT NULL DEFAULT 0,
+            region TEXT,
+            contact_info TEXT,
+            price_krw INTEGER,
+            item_condition TEXT,
+            accept_offers INTEGER NOT NULL DEFAULT 0,
+            trade_status TEXT
         )""",
         """CREATE TABLE IF NOT EXISTS community_post_images (
             post_id TEXT NOT NULL,
@@ -171,7 +236,53 @@ def _tables_sql():
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         )""",
+        # v2.2.1 — 좋아요 (1인 1개 · UNIQUE)
+        """CREATE TABLE IF NOT EXISTS post_likes (
+            post_id TEXT NOT NULL,
+            device_uuid TEXT NOT NULL,
+            created_at BIGINT NOT NULL,
+            UNIQUE (post_id, device_uuid)
+        )""",
+        # v2.2.1 — 가격 제안 (1인 1건 · 수정만 허용)
+        """CREATE TABLE IF NOT EXISTS price_offers (
+            id TEXT PRIMARY KEY,
+            post_id TEXT NOT NULL,
+            offerer_uuid TEXT NOT NULL,
+            offer_price_krw INTEGER NOT NULL,
+            memo TEXT NOT NULL DEFAULT '',
+            contact_info TEXT NOT NULL DEFAULT '',
+            created_at BIGINT NOT NULL,
+            updated_at BIGINT NOT NULL,
+            UNIQUE (post_id, offerer_uuid)
+        )""",
+        # v2.2.1 — PIN 실패 잠금 (게시글 scope + IP)
+        """CREATE TABLE IF NOT EXISTS community_pin_attempts (
+            scope TEXT NOT NULL,
+            ip TEXT NOT NULL,
+            fail_count INTEGER NOT NULL DEFAULT 0,
+            locked_until BIGINT NOT NULL DEFAULT 0,
+            updated_at BIGINT NOT NULL,
+            PRIMARY KEY (scope, ip)
+        )""",
     ]
+
+
+def _ensure_columns(conn, is_pg):
+    """기존 v2.2.0 DB(community_posts)에 v2.2.1 신규 컬럼을 안전하게 추가한다."""
+    if is_pg:
+        with conn.cursor() as cur:
+            for col, ddl in NEW_POST_COLUMNS:
+                cur.execute("ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS " + col + " " + ddl)
+        return
+    cur = conn.execute("PRAGMA table_info(community_posts)")
+    have = {row[1] for row in cur.fetchall()}
+    changed = False
+    for col, ddl in NEW_POST_COLUMNS:
+        if col not in have:
+            conn.execute("ALTER TABLE community_posts ADD COLUMN " + col + " " + ddl)
+            changed = True
+    if changed:
+        conn.commit()
 
 
 def _ensure_schema(conn, is_pg):
@@ -187,6 +298,7 @@ def _ensure_schema(conn, is_pg):
                     cur.execute(sql)
             else:
                 conn.execute(sql)
+        _ensure_columns(conn, is_pg)
         if not is_pg:
             conn.commit()
         _seed_posts(conn, is_pg)
@@ -222,8 +334,45 @@ def _now_ms():
     return int(time.time() * 1000)
 
 
-def pin_hash(pin):
+def client_ip():
+    fwd = request.headers.get("X-Forwarded-For", "")
+    if fwd:
+        first = fwd.split(",")[0].strip()
+        if first:
+            return first[:64]
+    return str(request.remote_addr or "0.0.0.0")[:64]
+
+
+def _legacy_pin_hash(pin):
     return hashlib.sha256(("gecko-community-v1:" + str(pin)).encode("utf-8")).hexdigest()
+
+
+def pin_hash(pin):
+    """v2.2.1 — PBKDF2-HMAC-SHA256(per-pin salt · 120,000회). 저장 형식: pbkdf2_sha256$iters$salt$hash"""
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", str(pin).encode("utf-8"), salt, PIN_HASH_ITERATIONS).hex()
+    return "%s$%d$%s$%s" % (PIN_HASH_PREFIX, PIN_HASH_ITERATIONS, salt.hex(), dk)
+
+
+def verify_pin(pin, stored):
+    """새 PBKDF2 형식과 옛 v2.2.0 sha256 형식 모두 검증한다."""
+    stored = str(stored or "")
+    if not stored:
+        return False
+    if stored.startswith(PIN_HASH_PREFIX + "$"):
+        parts = stored.split("$")
+        if len(parts) != 4:
+            return False
+        try:
+            iters = int(parts[1])
+            salt = bytes.fromhex(parts[2])
+        except Exception:
+            return False
+        if iters <= 0 or iters > 2_000_000:
+            return False
+        got = hashlib.pbkdf2_hmac("sha256", str(pin).encode("utf-8"), salt, iters).hex()
+        return hmac.compare_digest(got, parts[3])
+    return hmac.compare_digest(stored, _legacy_pin_hash(pin))
 
 
 def author_key(device_id):
@@ -294,8 +443,49 @@ def is_safe_http_url(url):
     return True
 
 
+def normalize_board(raw):
+    """게시판 코드 정규화 — 구 v2.2.0 코드(morph_q·care_qna)는 qna 로 통합. 알 수 없으면 None."""
+    b = str(raw or "").strip()
+    if b in LEGACY_BOARD_MAP:
+        return LEGACY_BOARD_MAP[b]
+    if b in BOARDS:
+        return b
+    return None
+
+
+def parse_price_krw(raw):
+    """숫자 가격 파싱 — None/빈칸 → None · 그 외 정수(int 또는 '12,000' 문자열). 실패 시 ValueError."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        raise ValueError("가격 형식이 올바르지 않아요")
+    if isinstance(raw, (int, float)):
+        v = int(raw)
+    else:
+        s = str(raw).strip().replace(",", "").replace("원", "").replace(" ", "")
+        if s == "":
+            return None
+        if not re.fullmatch(r"-?\d+", s):
+            raise ValueError("가격은 숫자로 넣어 주세요")
+        v = int(s)
+    if v < 0 or v > MAX_PRICE_KRW:
+        raise ValueError("가격은 0 ~ %s원 사이의 숫자로 넣어 주세요" % format(MAX_PRICE_KRW, ","))
+    return v
+
+
+def min_offer_krw(price_krw):
+    """가격 제안 하한 = 판매가의 70% (반올림). price_krw 가 0/None 이면 None."""
+    try:
+        p = int(price_krw)
+    except (TypeError, ValueError):
+        return None
+    if p <= 0:
+        return None
+    return (p * 70 + 50) // 100
+
+
 def decode_images(payload):
-    """imageBase64(문자열/목록) → [(mime, base64_text, byte_len), ...]. 실패 시 ValueError(사람이 읽을 메시지)."""
+    """imageBase64(문자열/목록) → [(mime, base64_text, byte_len), ...]. 실패 시 ValueError(사람이 읽는 메시지)."""
     if payload is None:
         return []
     raw_list = []
@@ -340,6 +530,95 @@ def decode_images(payload):
     return out
 
 
+# ---- rate limit (인메모리) ----
+
+def rate_limit_take(key, limit, window_ms):
+    """key 로 window 안에 limit 회를 넘으면 False. 아니면 기록하고 True."""
+    now = _now_ms()
+    with _rl_lock:
+        arr = [t for t in _rl_events.get(key, []) if now - t < window_ms]
+        if len(arr) >= limit:
+            _rl_events[key] = arr
+            return False
+        arr.append(now)
+        _rl_events[key] = arr
+        if len(_rl_events) > 2000:
+            for k in list(_rl_events.keys())[:500]:
+                if k != key:
+                    _rl_events.pop(k, None)
+        return True
+
+
+# ---- PIN 잠금 ----
+
+def _pin_lock_state(conn, is_pg, scope, ip):
+    row = _one(
+        conn, is_pg,
+        "SELECT fail_count, locked_until FROM community_pin_attempts WHERE scope = ? AND ip = ?",
+        (scope, ip),
+    )
+    now = _now_ms()
+    if row and int(row.get("locked_until") or 0) > now:
+        return int(row["locked_until"]) - now, int(row.get("fail_count") or 0)
+    return 0, int((row or {}).get("fail_count") or 0)
+
+
+def _pin_record_failure(conn, is_pg, scope, ip):
+    now = _now_ms()
+    remain_ms, fails = _pin_lock_state(conn, is_pg, scope, ip)
+    fails += 1
+    locked_until = 0
+    if fails >= PIN_MAX_FAILS:
+        locked_until = now + PIN_LOCK_MS
+    _exec(
+        conn, is_pg,
+        "INSERT INTO community_pin_attempts (scope, ip, fail_count, locked_until, updated_at) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT (scope, ip) DO UPDATE SET fail_count = excluded.fail_count, "
+        "locked_until = excluded.locked_until, updated_at = excluded.updated_at",
+        (scope, ip, fails, locked_until, now),
+    )
+    return fails, locked_until
+
+
+def _pin_reset(conn, is_pg, scope, ip):
+    _exec(conn, is_pg, "DELETE FROM community_pin_attempts WHERE scope = ? AND ip = ?", (scope, ip))
+
+
+def check_pin_guarded(conn, is_pg, scope, pin, stored_hash, ip):
+    """PIN 검증 + 게시글+IP 5회 실패 시 15분 잠금 + 실패 시 300ms 지연.
+    (ok, response_or_None) — ok=False 면 response 를 그대로 돌려주면 된다."""
+    remain_ms, _fails = _pin_lock_state(conn, is_pg, scope, ip)
+    if remain_ms > 0:
+        mins = max(1, (remain_ms + 59_999) // 60_000)
+        resp = jsonify(
+            ok=False, error="pin_locked",
+            message="PIN을 5회 잘못 입력해 15분 동안 잠겼어요 — 약 %d분 뒤에 다시 시도해 주세요" % mins,
+            retryAfterSec=int(remain_ms / 1000),
+        )
+        resp.status_code = 423
+        return False, resp
+    if verify_pin(pin, stored_hash):
+        _pin_reset(conn, is_pg, scope, ip)
+        return True, None
+    fails, locked_until = _pin_record_failure(conn, is_pg, scope, ip)
+    time.sleep(PIN_FAIL_DELAY_S)  # 실패 시 300ms 지연 — 브루트포스 속도 제한
+    if locked_until > 0:
+        resp = jsonify(
+            ok=False, error="pin_locked",
+            message="PIN을 5회 잘못 입력해 15분 동안 잠겼어요 — 15분 뒤에 다시 시도해 주세요",
+            retryAfterSec=PIN_LOCK_MS // 1000,
+        )
+        resp.status_code = 423
+        return False, resp
+    resp = jsonify(
+        ok=False, error="pin_mismatch",
+        message="PIN이 맞지 않아요 (5회 실패 시 15분 잠금)",
+        attemptsLeft=max(0, PIN_MAX_FAILS - fails),
+    )
+    resp.status_code = 403
+    return False, resp
+
+
 # ---------------------------------------------------------------------------------------------
 # 시드 글 (idempotent — 고정 id 라 한 번만 들어간다)
 # ---------------------------------------------------------------------------------------------
@@ -348,6 +627,7 @@ SEED_AUTHOR_FEED = "seed-device-feedingncare"
 SEED_AUTHOR_ANON = "seed-device-anonymous"
 
 # (id, board, title, body, nickname, device_id, price_text, morph_summary, minutes_ago)
+# 구 morph_q 시드는 DB 에 그대로 보존하고 API 읽기에서 qna 로 통합 매핑한다.
 SEED_POSTS = [
     (
         "seed-morph-q-01", "morph_q",
@@ -388,7 +668,7 @@ SEED_POSTS = [
     (
         "seed-sale-01", "sale",
         "[예시 안내] 개인 분양 게시판 이용 방법",
-        "이 게시판은 개인 브리더 직거래 전용입니다. 실제 분양 글은 [글쓰기]에서 게시판을 [개인 분양]으로 고르고 가격·연락 링크를 적어 올려 주세요. 개인 분양은 하루에 1건만 올릴 수 있고, 업체 도배 글은 신고로 숨김 처리됩니다. 생물택배는 아래 [도도시 접수]·[렌코몬 접수] 버튼으로 바로 이동해 예약하세요.",
+        "이 게시판은 개인 브리더 직거래 전용입니다. 실제 분양 글은 [글쓰기]에서 게시판을 [분양]으로 고르고 사진·지역·연락 방법·가격을 적어 올려 주세요. 개인 분양은 하루에 1건만 올릴 수 있고, 업체 도배 글은 신고로 숨김 처리됩니다. 생물택배는 아래 [도도시 접수]·[렌코몬 접수] 버튼으로 바로 이동해 예약하세요.",
         "피딩앤케어", SEED_AUTHOR_FEED, "예시", "", 30,
     ),
     (
@@ -396,6 +676,12 @@ SEED_POSTS = [
         "[예시 안내] 거래 전 꼭 확인해 주세요",
         "이 글은 실제 매물이 아닌 이용 안내 예시입니다. 직거래·생물택배 모두 거래 책임은 당사자에게 있으며, 피딩앤케어는 거래에 관여하거나 책임지지 않습니다. 연락은 오픈채팅·인스타·피들 링크를 남겨 주세요.",
         "익명 브리더", SEED_AUTHOR_ANON, "예시", "", 12,
+    ),
+    (
+        "seed-supplies-01", "supplies",
+        "[예시 안내] 용품 장터 이용 방법",
+        "브리더끼리 쓰는 사육장·램프·바닥재 같은 용품을 사고파는 장터입니다. 업체 도배·경매 글은 금지이며, 사진·지역·가격(무료나눔은 0원)·연락 방법을 꼭 적어 주세요. 미개봉은 [미개봉], 사용한 용품은 [중고] 상태 칩을 골라 주세요.",
+        "피딩앤케어", SEED_AUTHOR_FEED, "예시", "", 20,
     ),
 ]
 
@@ -443,13 +729,19 @@ def _seed_posts(conn, is_pg):
 # 직렬화
 # ---------------------------------------------------------------------------------------------
 
-def _post_dict(row, device_id=""):
+def _post_dict(row, device_id="", liked=False, include_contact=False):
     pid = row["id"]
     image_count = int(row.get("image_count") or 0)
     activity = int(row.get("author_activity") or 0)
+    board = normalize_board(row["board"]) or row["board"]
+    pk = row.get("price_krw")
+    try:
+        price_krw = int(pk) if pk is not None else None
+    except (TypeError, ValueError):
+        price_krw = None
     out = {
         "id": pid,
-        "board": row["board"],
+        "board": board,
         "title": row["title"],
         "body": row["body"],
         "nickname": row["nickname"],
@@ -467,6 +759,17 @@ def _post_dict(row, device_id=""):
         "mine": bool(device_id) and row.get("device_id") == device_id,
         "createdAt": int(row["created_at"]),
         "createdAtIso": _iso(int(row["created_at"])),
+        # ---- v2.2.1 ----
+        "likeCount": int(row.get("like_count") or 0),
+        "liked": bool(liked),
+        "region": row.get("region") or "",
+        # 연락 방법 원문은 상세(GET /posts/<id>)에서만 내려준다 — 목록 응답에는 비워 둔다.
+        "contactInfo": (row.get("contact_info") or "") if include_contact else "",
+        "priceKrw": price_krw,
+        "itemCondition": row.get("item_condition") or "",
+        "acceptOffers": bool(int(row.get("accept_offers") or 0)),
+        "tradeStatus": row.get("trade_status") or ("open" if board in TRADE_BOARDS else ""),
+        "offerCount": int(row.get("offer_count") or 0),
     }
     return out
 
@@ -490,9 +793,22 @@ POST_SELECT = """
         (SELECT COUNT(*) FROM community_comments c WHERE c.post_id = p.id AND c.hidden = 0) AS comment_count,
         (SELECT COUNT(*) FROM community_posts p2 WHERE p2.device_id = p.device_id)
           + (SELECT COUNT(*) FROM community_comments c2 WHERE c2.device_id = p.device_id) AS author_activity,
-        (SELECT COUNT(*) FROM community_post_images i WHERE i.post_id = p.id) AS image_count
+        (SELECT COUNT(*) FROM community_post_images i WHERE i.post_id = p.id) AS image_count,
+        (SELECT COUNT(*) FROM price_offers o WHERE o.post_id = p.id) AS offer_count
     FROM community_posts p
 """
+
+
+def _liked_post_ids(conn, is_pg, device_id, post_ids):
+    if not device_id or not post_ids:
+        return set()
+    ph = ",".join(["?"] * len(post_ids))
+    rows = _exec(
+        conn, is_pg,
+        "SELECT post_id FROM post_likes WHERE device_uuid = ? AND post_id IN (" + ph + ")",
+        tuple([device_id] + list(post_ids)),
+    )
+    return {r["post_id"] for r in rows}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -504,8 +820,9 @@ def community_health():
     return jsonify(
         ok=True,
         service="gecko-morph-community",
-        version="2.2.0",
+        version="2.2.1",
         storage=storage_name(),
+        boards=list(BOARDS),
         time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
     )
 
@@ -513,11 +830,15 @@ def community_health():
 @community_bp.get("/posts")
 def community_list_posts():
     board = str(request.args.get("board") or "all").strip()
-    if board != "all" and board not in BOARDS:
+    if board != "all" and normalize_board(board) is None:
         return jsonify(ok=False, error="bad_board"), 400
+    sort = str(request.args.get("sort") or "latest").strip() or "latest"
+    if sort not in ("latest", "popular"):
+        return jsonify(ok=False, error="bad_sort", message="정렬은 latest 또는 popular 만 쓸 수 있어요"), 400
     device_id = str(request.args.get("deviceId") or "").strip()
     limit = _clamp_int(request.args.get("limit"), DEFAULT_LIMIT, 1, MAX_LIMIT)
     offset = _clamp_int(request.args.get("offset"), 0, 0, 100000)
+    now = _now_ms()
 
     try:
         conn, is_pg = get_db()
@@ -528,18 +849,29 @@ def community_list_posts():
         where = ["p.hidden = 0"]
         params = []
         if board != "all":
-            where.append("p.board = ?")
-            params.append(board)
+            nb = normalize_board(board)
+            if nb == "qna":
+                # 구 morph_q · care_qna 글까지 Q&A 로 통합
+                where.append("p.board IN ('qna', 'morph_q', 'care_qna')")
+            else:
+                where.append("p.board = ?")
+                params.append(nb)
+        if sort == "popular":
+            # 인기순: 최근 14일 글만 대상 · 좋아요 많을수록 · 동점 시 최신순
+            where.append("p.created_at >= ?")
+            params.append(now - POPULAR_WINDOW_MS)
         if device_id:
             where.append("p.author_key NOT IN (SELECT blocked_author_key FROM community_blocks WHERE blocker_device_id = ?)")
             params.append(device_id)
         where_sql = " WHERE " + " AND ".join(where)
         total_row = _one(conn, is_pg, "SELECT COUNT(*) AS c FROM community_posts p" + where_sql, tuple(params))
+        order_sql = " ORDER BY p.like_count DESC, p.created_at DESC, p.id DESC" if sort == "popular" else " ORDER BY p.created_at DESC, p.id DESC"
         rows = _exec(
             conn, is_pg,
-            POST_SELECT + where_sql + " ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
+            POST_SELECT + where_sql + order_sql + " LIMIT ? OFFSET ?",
             tuple(params + [limit, offset]),
         )
+        liked_ids = _liked_post_ids(conn, is_pg, device_id, [r["id"] for r in rows])
     except Exception as exc:
         app_log("list 실패: %s" % exc.__class__.__name__)
         return jsonify(ok=False, error="storage_unavailable"), 503
@@ -549,7 +881,8 @@ def community_list_posts():
     return jsonify(
         ok=True,
         board=board,
-        posts=[_post_dict(r, device_id) for r in rows],
+        sort=sort,
+        posts=[_post_dict(r, device_id, liked=(r["id"] in liked_ids)) for r in rows],
         total=int((total_row or {}).get("c") or 0),
         limit=limit,
         offset=offset,
@@ -581,6 +914,7 @@ def community_get_post(post_id):
                 "SELECT * FROM community_comments WHERE post_id = ? AND hidden = 0 ORDER BY created_at ASC, id ASC",
                 (post_id,),
             )
+        liked = bool(_liked_post_ids(conn, is_pg, device_id, [post_id]))
     except Exception as exc:
         app_log("detail 실패: %s" % exc.__class__.__name__)
         return jsonify(ok=False, error="storage_unavailable"), 503
@@ -589,7 +923,7 @@ def community_get_post(post_id):
 
     return jsonify(
         ok=True,
-        post=_post_dict(row, device_id),
+        post=_post_dict(row, device_id, liked=liked, include_contact=True),
         comments=[_comment_dict(c, device_id) for c in comments],
     )
 
@@ -623,7 +957,11 @@ def community_post_image(post_id, idx):
 @community_bp.post("/posts")
 def community_create_post():
     data = request.get_json(silent=True) or {}
-    board = str(data.get("board") or "").strip()
+    raw_board = str(data.get("board") or "").strip()
+    # 구 v2.2.0 클라이언트의 morph_q · care_qna 쓰기도 qna 로 매핑해 허용한다.
+    board = normalize_board(raw_board)
+    if board is None:
+        return _err("bad_board", "게시판을 골라 주세요")
     title = str(data.get("title") or "").strip()
     body = str(data.get("body") or "").strip()
     pin = data.get("pin")
@@ -633,8 +971,6 @@ def community_create_post():
     price_text = str(data.get("priceText") or "").strip()[:MAX_PRICE]
     morph_summary = str(data.get("morphSummary") or "").strip()[:MAX_MORPH_SUMMARY]
 
-    if board not in BOARDS:
-        return _err("bad_board", "게시판을 골라 주세요")
     if not is_valid_device_id(device_id):
         return _err("bad_device_id", "기기 식별자가 올바르지 않아요")
     if not is_valid_pin(pin):
@@ -650,10 +986,45 @@ def community_create_post():
     if contact_url and not is_safe_http_url(contact_url):
         return _err("bad_contact_url", "연락 링크는 http 또는 https 주소만 넣을 수 있어요")
 
+    # ---- v2.2.1 신규 필드 ----
+    region = str(data.get("region") or "").strip()
+    if len(region) > MAX_REGION:
+        return _err("region_too_long", "지역은 %d자까지 쓸 수 있어요" % MAX_REGION)
+    contact_info = str(data.get("contactInfo") or "").strip()
+    if len(contact_info) > MAX_CONTACT_INFO:
+        return _err("contact_too_long", "연락 방법은 %d자까지 쓸 수 있어요" % MAX_CONTACT_INFO)
+    item_condition = str(data.get("itemCondition") or "").strip().lower() or None
+    if item_condition is not None and item_condition not in ITEM_CONDITIONS:
+        return _err("bad_condition", "용품 상태는 미개봉(new) 또는 중고(used) 중 하나예요")
+    accept_offers = bool(data.get("acceptOffers"))
+    trade_status = str(data.get("tradeStatus") or "").strip().lower()
+    if trade_status and trade_status not in TRADE_STATUSES:
+        return _err("bad_trade_status", "거래 상태는 판매중·예약중·거래완료 중 하나예요")
+    if not trade_status:
+        trade_status = "open" if board in TRADE_BOARDS else ""
+    try:
+        price_krw = parse_price_krw(data.get("priceKrw"))
+    except ValueError as exc:
+        return _err("bad_price", str(exc))
+
+    is_trade_board = board in TRADE_BOARDS
+    if is_trade_board:
+        # ① 사진 필수 ② 지역 필수 ③ 연락 방법 필수 (분양·용품 공통)
+        if region == "":
+            return _err("region_required", "지역을 꼭 넣어 주세요 (예: 경기 의정부)")
+        if contact_info == "" and contact_url == "":
+            return _err("contact_required", "연락 방법을 꼭 넣어 주세요 (오픈채팅 · 인스타 DM · 연락처)")
+    if board == "supplies":
+        if item_condition is None:
+            return _err("condition_required", "용품 상태를 골라 주세요 (미개봉 / 중고)")
+        if price_krw is None:
+            return _err("price_required", "가격을 숫자로 넣어 주세요 (무료나눔은 0원)")
+
     nickname, nick_err = clean_nickname(data.get("nickname"))
     if nick_err:
         return _err("banned_word", nick_err)
-    hit = check_filter(title) or check_filter(body) or check_filter(price_text) or check_filter(morph_summary)
+    hit = (check_filter(title) or check_filter(body) or check_filter(price_text) or check_filter(morph_summary)
+           or check_filter(region) or check_filter(contact_info))
     if hit:
         return _err("banned_word", "금지어/도배 문구가 포함되어 있어요 (%s) — 업체 도배·욕설·스팸은 올릴 수 없어요" % hit)
 
@@ -661,6 +1032,9 @@ def community_create_post():
         images = decode_images(data.get("imageBase64") if data.get("imageBase64") is not None else data.get("images"))
     except ValueError as exc:
         return _err("bad_image", str(exc))
+
+    if is_trade_board and len(images) == 0:
+        return _err("image_required", "사진은 필수예요 — 개체·용품 사진을 1장 이상 첨부해 주세요")
 
     now = _now_ms()
     try:
@@ -705,9 +1079,12 @@ def community_create_post():
         pid = "p-" + uuid.uuid4().hex[:16]
         _exec(
             conn, is_pg,
-            "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, author_key, hidden, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
-            (pid, board, title, body, nickname, pin_hash(pin), device_id, contact_url, price_text, morph_summary, author_key(device_id), now, now),
+            "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, author_key, hidden, created_at, updated_at, "
+            "like_count, region, contact_info, price_krw, item_condition, accept_offers, trade_status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
+            (pid, board, title, body, nickname, pin_hash(pin), device_id, contact_url, price_text, morph_summary,
+             author_key(device_id), now, now, region, contact_info, price_krw, item_condition,
+             1 if accept_offers else 0, trade_status),
         )
         for i, (mime, b64, nbytes) in enumerate(images):
             _exec(
@@ -722,7 +1099,7 @@ def community_create_post():
     finally:
         close_db(conn, is_pg)
 
-    return jsonify(ok=True, post=_post_dict(row, device_id)), 201
+    return jsonify(ok=True, post=_post_dict(row, device_id, include_contact=True)), 201
 
 
 @community_bp.delete("/posts/<post_id>")
@@ -740,19 +1117,270 @@ def community_delete_post(post_id):
         row = _one(conn, is_pg, "SELECT id, pin_hash, device_id FROM community_posts WHERE id = ?", (post_id,))
         if not row:
             return jsonify(ok=False, error="not_found"), 404
-        if row["pin_hash"] != pin_hash(pin):
-            return _err("pin_mismatch", "PIN이 맞지 않아요", 403)
-        if device_id and row["device_id"] != device_id:
-            # PIN 을 맞혔으면 기기가 달라도 삭제 허용(기기 변경 대비). deviceId 는 참고용.
-            pass
+        ok, resp = check_pin_guarded(conn, is_pg, "post:" + post_id, pin, row["pin_hash"], client_ip())
+        if not ok:
+            return resp
         _exec(conn, is_pg, "DELETE FROM community_post_images WHERE post_id = ?", (post_id,))
         _exec(conn, is_pg, "DELETE FROM community_comments WHERE post_id = ?", (post_id,))
+        _exec(conn, is_pg, "DELETE FROM post_likes WHERE post_id = ?", (post_id,))
+        _exec(conn, is_pg, "DELETE FROM price_offers WHERE post_id = ?", (post_id,))
         _exec(conn, is_pg, "DELETE FROM community_posts WHERE id = ?", (post_id,))
     except Exception:
         return jsonify(ok=False, error="storage_unavailable"), 503
     finally:
         close_db(conn, is_pg)
     return jsonify(ok=True, deleted=post_id)
+
+
+@community_bp.post("/posts/<post_id>/like")
+def community_toggle_like(post_id):
+    """좋아요 토글 — {deviceId} → {liked, like_count}. IP+UUID 기준 분당 30회 제한."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("deviceId") or "").strip()
+    if not is_valid_device_id(device_id):
+        return _err("bad_device_id", "기기 식별자가 올바르지 않아요")
+    ip = client_ip()
+    if not rate_limit_take("like:%s:%s" % (ip, device_id), LIKE_RATE_LIMIT, LIKE_RATE_WINDOW_MS):
+        resp = jsonify(ok=False, error="rate_limited", message="좋아요를 너무 빠르게 누르고 있어요 — 잠시 뒤에 다시 시도해 주세요")
+        resp.status_code = 429
+        return resp
+    try:
+        conn, is_pg = get_db()
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    try:
+        post = _one(conn, is_pg, "SELECT id, like_count FROM community_posts WHERE id = ? AND hidden = 0", (post_id,))
+        if not post:
+            return jsonify(ok=False, error="not_found"), 404
+        existing = _one(conn, is_pg, "SELECT post_id FROM post_likes WHERE post_id = ? AND device_uuid = ?", (post_id, device_id))
+        now = _now_ms()
+        if existing:
+            _exec(conn, is_pg, "DELETE FROM post_likes WHERE post_id = ? AND device_uuid = ?", (post_id, device_id))
+            liked = False
+        else:
+            _exec(
+                conn, is_pg,
+                "INSERT INTO post_likes (post_id, device_uuid, created_at) VALUES (?, ?, ?) "
+                "ON CONFLICT (post_id, device_uuid) DO NOTHING",
+                (post_id, device_id, now),
+            )
+            liked = True
+        # 반정규화 카운트를 원본(post_likes)에서 다시 계산해 어긋나지 않게 한다(단일 UPDATE).
+        _exec(
+            conn, is_pg,
+            "UPDATE community_posts SET like_count = (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = ?) WHERE id = ?",
+            (post_id, post_id),
+        )
+        row = _one(conn, is_pg, "SELECT like_count FROM community_posts WHERE id = ?", (post_id,))
+        like_count = int((row or {}).get("like_count") or 0)
+    except Exception as exc:
+        app_log("like 실패: %s" % exc.__class__.__name__)
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    finally:
+        close_db(conn, is_pg)
+    return jsonify(ok=True, liked=liked, like_count=like_count, likeCount=like_count)
+
+
+@community_bp.post("/posts/<post_id>/status")
+def community_update_trade_status(post_id):
+    """거래 상태 변경 (판매중/예약중/거래완료) — 작성자 PIN 필요."""
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("pin") or "").strip()
+    trade_status = str(data.get("tradeStatus") or "").strip().lower()
+    if not is_valid_pin(pin):
+        return _err("pin_required", "4자리 PIN을 넣어 주세요")
+    if trade_status not in TRADE_STATUSES:
+        return _err("bad_trade_status", "거래 상태는 판매중·예약중·거래완료 중 하나예요")
+    device_id = str(data.get("deviceId") or "").strip()
+    try:
+        conn, is_pg = get_db()
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    try:
+        row = _one(conn, is_pg, "SELECT id, board, pin_hash FROM community_posts WHERE id = ? AND hidden = 0", (post_id,))
+        if not row:
+            return jsonify(ok=False, error="not_found"), 404
+        if normalize_board(row["board"]) not in TRADE_BOARDS:
+            return _err("bad_board", "거래 상태는 분양·용품 글에서만 바꿀 수 있어요")
+        ok, resp = check_pin_guarded(conn, is_pg, "post:" + post_id, pin, row["pin_hash"], client_ip())
+        if not ok:
+            return resp
+        _exec(
+            conn, is_pg,
+            "UPDATE community_posts SET trade_status = ?, updated_at = ? WHERE id = ?",
+            (trade_status, _now_ms(), post_id),
+        )
+        updated = _one(conn, is_pg, POST_SELECT + " WHERE p.id = ?", (post_id,))
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    finally:
+        close_db(conn, is_pg)
+    return jsonify(ok=True, tradeStatus=trade_status, post=_post_dict(updated, device_id, include_contact=True))
+
+
+@community_bp.post("/posts/<post_id>/offers")
+def community_create_offer(post_id):
+    """가격 제안 (1인 1건 · 수정만 허용) — 판매가 70% 하한 · 24시간 제한 · IP rate limit."""
+    data = request.get_json(silent=True) or {}
+    device_id = str(data.get("deviceId") or "").strip()
+    memo = str(data.get("memo") or "").strip()[:MAX_OFFER_MEMO]
+    contact_info = str(data.get("contactInfo") or "").strip()[:MAX_CONTACT_INFO]
+    if not is_valid_device_id(device_id):
+        return _err("bad_device_id", "기기 식별자가 올바르지 않아요")
+    try:
+        offer_price = parse_price_krw(data.get("offerPriceKrw"))
+    except ValueError:
+        offer_price = None
+    if offer_price is None or offer_price <= 0:
+        return _err("bad_offer_price", "제안 금액을 숫자로 넣어 주세요")
+    if not contact_info:
+        return _err("contact_required", "연락 방법을 꼭 넣어 주세요 (오픈채팅 · 인스타 DM · 연락처)")
+    hit = check_filter(memo) or check_filter(contact_info)
+    if hit:
+        return _err("banned_word", "금지어/도배 문구가 포함되어 있어요 (%s)" % hit)
+
+    ip = client_ip()
+    if not rate_limit_take("offer:" + ip, OFFER_IP_HOURLY_LIMIT, 60 * 60 * 1000):
+        resp = jsonify(ok=False, error="rate_limited", message="가격 제안을 너무 많이 보내고 있어요 — 잠시 뒤에 다시 시도해 주세요")
+        resp.status_code = 429
+        return resp
+
+    now = _now_ms()
+    try:
+        conn, is_pg = get_db()
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    try:
+        post = _one(
+            conn, is_pg,
+            "SELECT id, board, price_krw, accept_offers, trade_status FROM community_posts WHERE id = ? AND hidden = 0",
+            (post_id,),
+        )
+        if not post:
+            return jsonify(ok=False, error="not_found"), 404
+        if normalize_board(post["board"]) not in TRADE_BOARDS:
+            return _err("offers_not_allowed", "가격 제안은 분양·용품 글에서만 받을 수 있어요")
+        if not int(post.get("accept_offers") or 0):
+            return _err("offers_closed", "이 글은 가격 제안을 받지 않아요")
+        if str(post.get("trade_status") or "open") == "done":
+            return _err("trade_done", "거래완료된 글에는 가격 제안을 할 수 없어요")
+        price_krw = post.get("price_krw")
+        low = min_offer_krw(price_krw)
+        if low is not None and offer_price < low:
+            return _err(
+                "offer_too_low",
+                "제안가가 너무 낮아요 — 판매가의 70%% 이상(%s원)부터 제안할 수 있어요" % format(low, ","),
+            )
+        existing = _one(
+            conn, is_pg,
+            "SELECT id FROM price_offers WHERE post_id = ? AND offerer_uuid = ?",
+            (post_id, device_id),
+        )
+        if existing:
+            _exec(
+                conn, is_pg,
+                "UPDATE price_offers SET offer_price_krw = ?, memo = ?, contact_info = ?, updated_at = ? "
+                "WHERE post_id = ? AND offerer_uuid = ?",
+                (offer_price, memo, contact_info, now, post_id, device_id),
+            )
+            updated = True
+        else:
+            # 24시간 신규 제안 제한 (1인 1건 · 수정은 횟수에 포함하지 않는다)
+            cnt = _one(
+                conn, is_pg,
+                "SELECT COUNT(*) AS c FROM price_offers WHERE offerer_uuid = ? AND created_at >= ?",
+                (device_id, now - 24 * 60 * 60 * 1000),
+            )
+            if int((cnt or {}).get("c") or 0) >= OFFER_DAILY_LIMIT:
+                resp = jsonify(
+                    ok=False, error="offer_daily_limit",
+                    message="가격 제안은 24시간 동안 %d건까지 보낼 수 있어요" % OFFER_DAILY_LIMIT,
+                )
+                resp.status_code = 429
+                return resp
+            _exec(
+                conn, is_pg,
+                "INSERT INTO price_offers (id, post_id, offerer_uuid, offer_price_krw, memo, contact_info, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                ("o-" + uuid.uuid4().hex[:16], post_id, device_id, offer_price, memo, contact_info, now, now),
+            )
+            updated = False
+        cnt_row = _one(conn, is_pg, "SELECT COUNT(*) AS c FROM price_offers WHERE post_id = ?", (post_id,))
+        offer_count = int((cnt_row or {}).get("c") or 0)
+    except Exception as exc:
+        app_log("offer 실패: %s" % exc.__class__.__name__)
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    finally:
+        close_db(conn, is_pg)
+
+    return jsonify(
+        ok=True,
+        updated=updated,
+        offerCount=offer_count,
+        offer_count=offer_count,
+        minOfferKrw=low,
+        myOffer={
+            "offerPriceKrw": offer_price,
+            "memo": memo,
+            "contactInfo": contact_info,
+            "updatedAt": now,
+        },
+    ), (200 if updated else 201)
+
+
+@community_bp.post("/posts/<post_id>/offers/list")
+def community_list_offers(post_id):
+    """가격 제안 목록 — 작성자 PIN 통과 시에만 반환(일반 GET 에는 offer_count 만 노출)."""
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("pin") or "").strip()
+    if not is_valid_pin(pin):
+        return _err("pin_required", "4자리 PIN을 넣어 주세요")
+    try:
+        conn, is_pg = get_db()
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    try:
+        post = _one(
+            conn, is_pg,
+            "SELECT id, pin_hash, price_krw FROM community_posts WHERE id = ? AND hidden = 0",
+            (post_id,),
+        )
+        if not post:
+            return jsonify(ok=False, error="not_found"), 404
+        ok, resp = check_pin_guarded(conn, is_pg, "post:" + post_id, pin, post["pin_hash"], client_ip())
+        if not ok:
+            return resp
+        rows = _exec(
+            conn, is_pg,
+            "SELECT offerer_uuid, offer_price_krw, memo, contact_info, created_at, updated_at FROM price_offers "
+            "WHERE post_id = ? ORDER BY created_at DESC",
+            (post_id,),
+        )
+    except Exception:
+        return jsonify(ok=False, error="storage_unavailable"), 503
+    finally:
+        close_db(conn, is_pg)
+
+    offers = [
+        {
+            "offerPriceKrw": int(r["offer_price_krw"]),
+            "memo": r.get("memo") or "",
+            "contactInfo": r.get("contact_info") or "",
+            "offererKey": author_key(r.get("offerer_uuid") or ""),
+            "createdAt": int(r["created_at"]),
+            "updatedAt": int(r["updated_at"]),
+            "createdAtIso": _iso(int(r["created_at"])),
+        }
+        for r in rows
+    ]
+    return jsonify(
+        ok=True,
+        offerCount=len(offers),
+        offer_count=len(offers),
+        priceKrw=int(post["price_krw"]) if post.get("price_krw") is not None else None,
+        minOfferKrw=min_offer_krw(post.get("price_krw")),
+        offers=offers,
+    )
 
 
 @community_bp.post("/posts/<post_id>/comments")
@@ -818,11 +1446,12 @@ def community_delete_comment(comment_id):
     except Exception:
         return jsonify(ok=False, error="storage_unavailable"), 503
     try:
-        row = _one(conn, is_pg, "SELECT id, pin_hash FROM community_comments WHERE id = ?", (comment_id,))
+        row = _one(conn, is_pg, "SELECT id, post_id, pin_hash FROM community_comments WHERE id = ?", (comment_id,))
         if not row:
             return jsonify(ok=False, error="not_found"), 404
-        if row["pin_hash"] != pin_hash(pin):
-            return _err("pin_mismatch", "PIN이 맞지 않아요", 403)
+        ok, resp = check_pin_guarded(conn, is_pg, "post:" + str(row.get("post_id") or comment_id), pin, row["pin_hash"], client_ip())
+        if not ok:
+            return resp
         _exec(conn, is_pg, "DELETE FROM community_comments WHERE id = ?", (comment_id,))
     except Exception:
         return jsonify(ok=False, error="storage_unavailable"), 503

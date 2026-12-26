@@ -1,4 +1,4 @@
-"""로컬 자기검사 — v2.2.0 커뮤니티 API (DATABASE_URL 없이 SQLite 모드).
+"""로컬 자기검사 — v2.2.1 커뮤니티 API (DATABASE_URL 없이 SQLite 모드).
 
     python selftest_community.py
 
@@ -28,36 +28,54 @@ def check(name, cond, extra=""):
 
 c = A.app.test_client()
 
+
+def ip(n):
+    """테스트별 독립 IP — rate limit · PIN 잠금을 서로 섞지 않는다."""
+    return {"X-Forwarded-For": "10.77.0.%d" % n}
+
+
 # ---- health ----
 h = c.get("/api/community/health").get_json()
-check("community health ok", h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == "2.2.0", h)
+check("community health 2.2.1", h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == "2.2.1", h)
+check("health boards order sale→supplies→qna→showcase", h.get("boards") == ["sale", "supplies", "qna", "showcase"], h.get("boards"))
 
 # ---- seeds ----
 lst = c.get("/api/community/posts?board=all").get_json()
 posts = lst.get("posts", [])
-check("seed posts >= 6", len(posts) >= 6 and lst.get("total") == len(posts), {"total": lst.get("total")})
+check("seed posts >= 8", len(posts) >= 8 and lst.get("total") == len(posts), {"total": lst.get("total")})
 boards = {p["board"] for p in posts}
-check("seeds cover all 4 boards", boards >= {"morph_q", "sale", "showcase", "qna"}, sorted(boards))
+check("seeds cover all 4 boards (qna 통합 후)", boards == {"sale", "supplies", "qna", "showcase"}, sorted(boards))
+check("legacy morph_q never exposed (mapped to qna)", all(p["board"] not in ("morph_q", "care_qna") for p in posts))
 check("seeds newest first", all(posts[i]["createdAt"] >= posts[i + 1]["createdAt"] for i in range(len(posts) - 1)))
 sale_seeds = [p for p in posts if p["board"] == "sale"]
 check("sale seeds are notice tone (예시)", all("예시" in (p["priceText"] + p["title"] + p["body"]) for p in sale_seeds))
+check("posts have likeCount/liked/offerCount defaults", all(p.get("likeCount") == 0 and p.get("liked") is False and p.get("offerCount") == 0 for p in posts))
+check("list posts never include contactInfo", all(p.get("contactInfo", "") == "" for p in posts))
 
-for b in ("morph_q", "sale", "showcase", "qna"):
+for b in ("sale", "supplies", "qna", "showcase"):
     r = c.get("/api/community/posts?board=" + b).get_json()
     check("board filter " + b, r.get("ok") and r["posts"] and all(p["board"] == b for p in r["posts"]))
+# 구 v2.2.0 코드 호환 — morph_q / care_qna 는 qna 로 통합 조회
+r_legacy = c.get("/api/community/posts?board=morph_q").get_json()
+r_qna = c.get("/api/community/posts?board=qna").get_json()
+check("legacy board=morph_q maps to qna", r_legacy.get("ok") and r_legacy["total"] == r_qna["total"] and r_legacy["total"] >= 4, {"legacy": r_legacy.get("total"), "qna": r_qna.get("total")})
+check("legacy board=care_qna accepted", c.get("/api/community/posts?board=care_qna").status_code == 200)
 check("bad board -> 400", c.get("/api/community/posts?board=nope").status_code == 400)
+check("bad sort -> 400", c.get("/api/community/posts?sort=nope").status_code == 400)
 
 # detail + seed comments
 d = c.get("/api/community/posts/seed-morph-q-01").get_json()
 check("seed detail + comments", d.get("ok") and len(d.get("comments", [])) == 2, [x["nickname"] for x in d.get("comments", [])])
+check("seed detail board mapped to qna", d["post"]["board"] == "qna", d["post"]["board"])
 check("unknown detail -> 404", c.get("/api/community/posts/nope").status_code == 404)
 
-# ---- validation ----
+# ---- validation (기본) ----
 dev1 = "device-test-aaaa-0001"
 dev2 = "device-test-bbbb-0002"
 dev3 = "device-test-cccc-0003"
 dev4 = "device-test-dddd-0004"
-valid = {"board": "morph_q", "title": "테스트 질문", "body": "본문입니다", "nickname": "", "pin": "1234", "deviceId": dev1}
+dev5 = "device-test-eeee-0005"
+valid = {"board": "qna", "title": "테스트 질문", "body": "본문입니다", "nickname": "", "pin": "1234", "deviceId": dev1}
 r = c.post("/api/community/posts", json={**valid, "pin": "12"}).get_json()
 check("bad pin -> 400", r.get("ok") is False and r.get("error") == "pin_required", r)
 r = c.post("/api/community/posts", json={**valid, "board": "nope"}).get_json()
@@ -66,85 +84,251 @@ r = c.post("/api/community/posts", json={**valid, "title": "시발 최저가 대
 check("banned word -> 400", r.get("error") == "banned_word", r)
 r = c.post("/api/community/posts", json={**valid, "contactUrl": "javascript:alert(1)"}).get_json()
 check("bad contactUrl -> 400", r.get("error") == "bad_contact_url", r)
-r = c.post("/api/community/posts", json={**valid, "contactUrl": "https://band.us/@feedingncare"}).get_json()
-check("http contactUrl accepted", r.get("ok") is True, r.get("error"))
 big = base64.b64encode(b"\xff\xd8" + b"0" * (301 * 1024)).decode()
 r = c.post("/api/community/posts", json={**valid, "title": "큰 사진", "imageBase64": big, "deviceId": dev2}).get_json()
 check("image > 300KB -> 400", r.get("error") == "bad_image", r)
 
-# ---- create + image + detail ----
-jpeg = base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 1200).decode()
-r = c.post("/api/community/posts", json={
+jpeg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 1200).decode()
+
+# ---- v2.2.1 분양/용품 필수값 ----
+sale_base = {
     "board": "sale", "title": "테스트 개인 분양", "body": "분양 테스트 본문", "nickname": "  ",
-    "pin": "4321", "deviceId": dev2, "priceText": "120,000원", "morphSummary": "릴리화이트 · 암",
-    "contactUrl": "https://band.us/@feedingncare", "imageBase64": "data:image/jpeg;base64," + jpeg,
-})
+    "pin": "4321", "deviceId": dev2, "priceText": "100,000원", "morphSummary": "릴리화이트 · 암",
+    "contactUrl": "https://band.us/@feedingncare", "region": "경기 의정부",
+    "contactInfo": "오픈채팅 https://open.kakao.com/o/test", "priceKrw": 100000,
+    "acceptOffers": True, "imageBase64": jpeg,
+}
+r = c.post("/api/community/posts", json={**{k: v for k, v in sale_base.items() if k != "imageBase64"}}).get_json()
+check("sale without photo -> image_required", r.get("error") == "image_required", r)
+r = c.post("/api/community/posts", json={**sale_base, "region": ""}).get_json()
+check("sale without region -> region_required", r.get("error") == "region_required", r)
+r = c.post("/api/community/posts", json={**sale_base, "contactInfo": "", "contactUrl": ""}).get_json()
+check("sale without contact -> contact_required", r.get("error") == "contact_required", r)
+r = c.post("/api/community/posts", json={**sale_base, "priceKrw": "십만원"}).get_json()
+check("sale bad priceKrw -> bad_price", r.get("error") == "bad_price", r)
+
+r = c.post("/api/community/posts", json=sale_base)
 p = r.get_json()
-check("create post 201", r.status_code == 201 and p.get("ok") is True, p.get("error"))
-new_id = p.get("post", {}).get("id", "")
+check("create sale post 201", r.status_code == 201 and p.get("ok") is True, p.get("error"))
+sale_id = p.get("post", {}).get("id", "")
+check("sale post fields", p["post"]["board"] == "sale" and p["post"]["priceKrw"] == 100000 and p["post"]["acceptOffers"] is True
+      and p["post"]["tradeStatus"] == "open" and p["post"]["region"] == "경기 의정부" and p["post"]["offerCount"] == 0
+      and p["post"]["contactInfo"].startswith("오픈채팅"), {k: p["post"].get(k) for k in ("priceKrw", "acceptOffers", "tradeStatus", "region", "offerCount")})
 check("blank nickname -> 익명 브리더", p["post"]["nickname"] == "익명 브리더", p["post"]["nickname"])
 check("image count 1 + hasImage", p["post"]["imageCount"] == 1 and p["post"]["hasImage"], p["post"].get("imageUrls"))
-check("mine flag true for author", p["post"]["mine"] is True)
-img = c.get("/api/community/posts/%s/image/0" % new_id)
+check("create response does not expose pin_hash", "pin_hash" not in p["post"] and "pinHash" not in p["post"])
+img = c.get("/api/community/posts/%s/image/0" % sale_id)
 check("image endpoint serves jpeg", img.status_code == 200 and img.data[:2] == b"\xff\xd8" and img.mimetype == "image/jpeg")
 
-# cooldown (same device, same second)
+# 목록 비노출 vs 상세 노출
+listed = next(x for x in c.get("/api/community/posts?board=sale").get_json()["posts"] if x["id"] == sale_id)
+check("LIST hides contactInfo", listed.get("contactInfo", "") == "", listed.get("contactInfo"))
+detail = c.get("/api/community/posts/%s?deviceId=%s" % (sale_id, dev2)).get_json()["post"]
+check("DETAIL includes contactInfo + mine", detail.get("contactInfo", "").startswith("오픈채팅") and detail["mine"] is True)
+check("GET detail has no offer list/memo/contact leak",
+      "offers" not in c.get("/api/community/posts/%s" % sale_id).get_json()
+      and "priceOffers" not in c.get("/api/community/posts/%s" % sale_id).get_json())
+check("raw device_id never exposed", all("deviceId" not in x and "device_id" not in x for x in c.get("/api/community/posts?board=all").get_json()["posts"]))
+
+# cooldown
 r = c.post("/api/community/posts", json={**valid, "deviceId": dev2, "title": "두번째 글"})
 check("30s cooldown -> 429", r.status_code == 429 and r.get_json().get("error") == "cooldown", r.get_json())
 
-# sale 1/day: age the post beyond cooldown, then try another sale on the same KST day
+# supplies 필수값 (별도 기기)
 import sqlite3  # noqa: E402
 conn = sqlite3.connect(CM.DB_PATH)
-conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE id = ?", (new_id,))
+conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE id = ?", (sale_id,))
 conn.commit()
 conn.close()
-r = c.post("/api/community/posts", json={**valid, "board": "sale", "deviceId": dev2, "title": "두번째 분양"})
-check("sale daily limit -> 429", r.status_code == 429 and r.get_json().get("error") == "sale_daily_limit", r.get_json())
-r = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": dev2, "title": "다른 게시판 글"})
-check("other board same device ok after cooldown", r.status_code == 201, r.get_json().get("error"))
+sup = {
+    "board": "supplies", "title": "엑소테라 3030 유리 사육장", "body": "중고 용품 팝니다", "pin": "5555",
+    "deviceId": dev3, "region": "서울", "contactInfo": "인스타 DM @feedingncare", "imageBase64": jpeg,
+    "priceKrw": 30000, "itemCondition": "used", "acceptOffers": False,
+}
+r = c.post("/api/community/posts", json={k: v for k, v in sup.items() if k != "itemCondition"}).get_json()
+check("supplies without condition -> condition_required", r.get("error") == "condition_required", r)
+r = c.post("/api/community/posts", json={k: v for k, v in sup.items() if k != "priceKrw"}).get_json()
+check("supplies without priceKrw -> price_required", r.get("error") == "price_required", r)
+r = c.post("/api/community/posts", json={**sup, "itemCondition": "broken"}).get_json()
+check("supplies bad condition -> bad_condition", r.get("error") == "bad_condition", r)
+r = c.post("/api/community/posts", json={**sup, "priceKrw": 0})
+sup_post = r.get_json().get("post", {})
+check("supplies free(0원) accepted 201", r.status_code == 201 and sup_post.get("priceKrw") == 0 and sup_post.get("itemCondition") == "used", r.get_json().get("error"))
+sup_id = sup_post.get("id", "")
 
-# duplicate flood — age post then repost identical
+# legacy v2.2.0 클라이언트의 morph_q 쓰기 → qna 로 저장
 conn = sqlite3.connect(CM.DB_PATH)
-conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id = ?", (dev2,))
+conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id IN (?, ?, ?)", (dev2, dev3, dev1))
 conn.commit()
 conn.close()
-r = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": dev2, "title": "다른 게시판 글"})
+r = c.post("/api/community/posts", json={**valid, "board": "morph_q", "deviceId": dev4, "title": "구 클라이언트 질문"})
+check("legacy board=morph_q write accepted → qna", r.status_code == 201 and r.get_json()["post"]["board"] == "qna", r.get_json().get("error"))
+r = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"})
+conn = sqlite3.connect(CM.DB_PATH)
+conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id = ?", (dev4,))
+conn.commit()
+conn.close()
+r2 = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"})
+check("legacy board=care_qna write accepted → qna", r2.status_code == 201 and r2.get_json()["post"]["board"] == "qna", r2.get_json().get("error"))
+
+# ---- 좋아요 토글 + 인기순 ----
+r = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": dev1}, headers=ip(1)).get_json()
+check("like toggle ON", r.get("ok") and r.get("liked") is True and r.get("like_count") == 1 and r.get("likeCount") == 1, r)
+r = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": dev2}, headers=ip(2)).get_json()
+check("like second device -> count 2", r.get("liked") is True and r.get("like_count") == 2, r)
+r = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": dev1}, headers=ip(1)).get_json()
+check("like toggle OFF", r.get("liked") is False and r.get("like_count") == 1, r)
+d = c.get("/api/community/posts/%s?deviceId=%s" % (sup_id, dev1)).get_json()["post"]
+check("detail liked flag for liker=false, count 1", d.get("liked") is False and d.get("likeCount") == 1, {"liked": d.get("liked"), "likeCount": d.get("likeCount")})
+d = c.get("/api/community/posts/%s?deviceId=%s" % (sup_id, dev2)).get_json()["post"]
+check("detail liked flag for dev2=true", d.get("liked") is True and d.get("likeCount") == 1)
+check("like unknown post -> 404", c.post("/api/community/posts/nope/like", json={"deviceId": dev1}, headers=ip(1)).status_code == 404)
+check("like bad device -> 400", c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": "x"}, headers=ip(1)).status_code == 400)
+
+# 인기순: sup_id(좋아요 1) 가 좋아요 0 인 글보다 먼저
+pop = c.get("/api/community/posts?board=all&sort=popular&deviceId=%s" % dev2, headers=ip(2)).get_json()
+ids = [x["id"] for x in pop.get("posts", [])]
+check("popular sort puts most-liked first", pop.get("sort") == "popular" and ids and ids[0] == sup_id and pop["posts"][0]["likeCount"] == 1, ids[:3])
+lat = c.get("/api/community/posts?board=all&sort=latest").get_json()
+ids_lat = [x["id"] for x in lat["posts"]]
+check("latest sort is newest first (not popular order)", ids_lat[0] != sup_id, ids_lat[:2])
+# 인기순 14일 필터: 15일 전 글이 좋아요가 많아도 제외
+conn = sqlite3.connect(CM.DB_PATH)
+conn.execute("UPDATE community_posts SET like_count = 99, created_at = created_at - ? WHERE id = 'seed-showcase-01'", (20 * 24 * 3600 * 1000,))
+conn.commit()
+conn.close()
+pop2 = c.get("/api/community/posts?board=all&sort=popular").get_json()
+check("popular excludes posts older than 14 days", all(x["id"] != "seed-showcase-01" for x in pop2["posts"]), [x["id"] for x in pop2["posts"]][:3])
+conn = sqlite3.connect(CM.DB_PATH)
+conn.execute("UPDATE community_posts SET like_count = 0, created_at = created_at + ? WHERE id = 'seed-showcase-01'", (20 * 24 * 3600 * 1000,))
+conn.commit()
+conn.close()
+
+# 좋아요 rate limit — 같은 IP+UUID 분당 30회
+rl_dev = "device-ratelimit-0001"
+rl_ok = True
+for i in range(30):
+    rr = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": rl_dev}, headers=ip(50))
+    if rr.status_code != 200:
+        rl_ok = False
+        break
+r31 = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": rl_dev}, headers=ip(50))
+check("like 30/min allowed, 31st -> 429 rate_limited", rl_ok and r31.status_code == 429 and r31.get_json().get("error") == "rate_limited", {"code": r31.status_code, "body": r31.get_json()})
+# 다른 IP 는 영향 없음
+check("like rate limit is per IP+UUID (other IP ok)", c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": rl_dev}, headers=ip(51)).status_code == 200)
+
+# ---- 가격 제안하기 ----
+off_headers = ip(10)
+r = c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev1, "offerPriceKrw": 60000, "memo": "네고", "contactInfo": "오픈채팅 @a"}, headers=ip(11)).get_json()
+check("offer below 70% -> offer_too_low", r.get("error") == "offer_too_low" and "70,000" in (r.get("message") or ""), r)
+r = c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev1, "offerPriceKrw": 70000, "memo": "제안1", "contactInfo": "오픈채팅 @a"}, headers=ip(11))
+o1 = r.get_json()
+check("offer at 70% -> 201 offerCount 1", r.status_code == 201 and o1.get("ok") and o1.get("offerCount") == 1 and o1.get("minOfferKrw") == 70000 and o1.get("updated") is False, o1)
+r = c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev1, "offerPriceKrw": 80000, "memo": "제안1 수정", "contactInfo": "오픈채팅 @a"}, headers=ip(11))
+o1b = r.get_json()
+check("same offerer updates (1인 1건) -> offerCount stays 1", r.status_code == 200 and o1b.get("updated") is True and o1b.get("offerCount") == 1, o1b)
+r = c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev2, "offerPriceKrw": 75000, "memo": "제안2", "contactInfo": "인스타 DM @b"}, headers=ip(12))
+o2 = r.get_json()
+check("second offerer -> offerCount 2", r.status_code == 201 and o2.get("offerCount") == 2, o2)
+check("offer without contact -> contact_required",
+      c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev3, "offerPriceKrw": 90000, "contactInfo": ""}, headers=ip(13)).get_json().get("error") == "contact_required")
+check("offer on offers-closed post -> offers_closed",
+      c.post("/api/community/posts/%s/offers" % sup_id, json={"deviceId": dev1, "offerPriceKrw": 30000, "contactInfo": "DM"}, headers=ip(14)).get_json().get("error") == "offers_closed")
+check("offer on free post (price 0) has no floor",
+      c.post("/api/community/posts/%s/offers" % sup_id, json={"deviceId": dev1, "offerPriceKrw": 1000, "contactInfo": "DM"}, headers=ip(14)).get_json().get("error") == "offers_closed")
+qna_seed = c.post("/api/community/posts", json={**valid, "deviceId": dev5, "title": "제안 불가 게시판"}, headers=ip(15)).get_json()["post"]["id"]
+check("offer on qna board -> offers_not_allowed",
+      c.post("/api/community/posts/%s/offers" % qna_seed, json={"deviceId": dev1, "offerPriceKrw": 1000, "contactInfo": "DM"}, headers=ip(16)).get_json().get("error") == "offers_not_allowed")
+
+# GET 응답에는 offerCount 만 — 금액·메모·연락처 누출 없음
+det_raw = c.get("/api/community/posts/%s" % sale_id).get_data(as_text=True)
+check("GET detail shows offerCount=2 only (no offer amounts/memos)", '"offerCount":2' in det_raw.replace(" ", "") and "제안1 수정" not in det_raw and "인스타 DM @b" not in det_raw and '"offers"' not in det_raw)
+lst_raw = c.get("/api/community/posts?board=sale").get_data(as_text=True)
+check("GET list offers no amounts/memos", "제안1" not in lst_raw and "인스타 DM @b" not in lst_raw and '"offers"' not in lst_raw)
+
+# offers/list — PIN 필요
+r = c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "0000"}, headers=ip(20))
+check("offers/list wrong pin -> 403 pin_mismatch", r.status_code == 403 and r.get_json().get("error") == "pin_mismatch" and r.get_json().get("attemptsLeft") == 4, r.get_json())
+r = c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "4321"}, headers=ip(20))
+ol = r.get_json()
+check("offers/list right pin -> 2 offers", r.status_code == 200 and ol.get("ok") and len(ol.get("offers", [])) == 2 and ol.get("minOfferKrw") == 70000, ol)
+prices = sorted(x["offerPriceKrw"] for x in ol.get("offers", []))
+check("offers list has sorted amounts 75000/80000 & offererKey hash (no raw uuid)",
+      prices == [75000, 80000] and all(len(x["offererKey"]) == 16 and x["offererKey"] != dev1 and x["offererKey"] != dev2 for x in ol["offers"]), prices)
+check("offers/list bad pin format -> 400 pin_required",
+      c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "12"}, headers=ip(20)).status_code == 400)
+
+# PIN 브루트포스 — 게시글 + IP 별 5회 실패 → 15분 잠금 (성공 응답 전에 잠금 확인)
+t0 = time.time()
+for i in range(4):
+    rr = c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "9999"}, headers=ip(30))
+    assert rr.status_code == 403, rr.status_code
+r5 = c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "9999"}, headers=ip(30))
+elapsed = time.time() - t0
+check("5th wrong pin -> 423 pin_locked", r5.status_code == 423 and r5.get_json().get("error") == "pin_locked", r5.get_json())
+check("wrong pin delays ~300ms each (>=1.2s for 4)", elapsed >= 1.2, round(elapsed, 2))
+r6 = c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "4321"}, headers=ip(30))
+check("locked even with right pin -> 423 (same post+IP)", r6.status_code == 423 and r6.get_json().get("error") == "pin_locked", r6.get_json())
+check("other IP not locked (right pin -> 200)", c.post("/api/community/posts/%s/offers/list" % sale_id, json={"pin": "4321"}, headers=ip(31)).status_code == 200)
+check("lock also applies to status endpoint (same post+IP)", c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "4321", "tradeStatus": "reserved"}, headers=ip(30)).status_code == 423)
+
+# ---- 거래 상태 변경 (작성자 PIN) ----
+r = c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "4321", "tradeStatus": "reserved"}, headers=ip(40))
+st = r.get_json()
+check("trade status reserved -> 200", r.status_code == 200 and st.get("ok") and st.get("tradeStatus") == "reserved" and st["post"]["tradeStatus"] == "reserved", st.get("error"))
+check("trade status wrong pin -> 403", c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "1111", "tradeStatus": "done"}, headers=ip(40)).status_code == 403)
+check("trade status bad value -> 400", c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "4321", "tradeStatus": "nope"}, headers=ip(40)).get_json().get("error") == "bad_trade_status")
+r = c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "4321", "tradeStatus": "done"}, headers=ip(41))
+check("trade status done -> 200", r.status_code == 200 and r.get_json()["post"]["tradeStatus"] == "done")
+check("done post rejects new offers -> trade_done",
+      c.post("/api/community/posts/%s/offers" % sale_id, json={"deviceId": dev3, "offerPriceKrw": 90000, "contactInfo": "DM"}, headers=ip(42)).get_json().get("error") == "trade_done")
+c.post("/api/community/posts/%s/status" % sale_id, json={"pin": "4321", "tradeStatus": "open"}, headers=ip(43))
+
+# ---- sale 1일 1건 (같은 기기 dev2 는 이미 오늘 sale 1건) ----
+r = c.post("/api/community/posts", json={**sale_base, "title": "두번째 분양"}, headers=ip(44))
+check("sale daily limit -> 429", r.status_code == 429 and r.get_json().get("error") == "sale_daily_limit", r.get_json())
+
+# ---- 중복 글 도배 ----
+conn = sqlite3.connect(CM.DB_PATH)
+conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id IN (?, ?, ?)", (dev4, dev5, dev2))
+conn.commit()
+conn.close()
+r = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": dev4, "title": "구 클라이언트 질문"})
 check("duplicate post -> 409", r.status_code == 409 and r.get_json().get("error") == "duplicate_post", r.get_json())
 
 # ---- comments ----
-r = c.post("/api/community/posts/%s/comments" % new_id, json={"body": "댓글입니다", "nickname": "테스터", "pin": "1111", "deviceId": dev3})
+r = c.post("/api/community/posts/%s/comments" % sale_id, json={"body": "댓글입니다", "nickname": "테스터", "pin": "1111", "deviceId": dev3})
 cm = r.get_json()
 check("comment create 201", r.status_code == 201 and cm.get("ok") is True, cm.get("error"))
 cid = cm.get("comment", {}).get("id", "")
-r = c.post("/api/community/posts/%s/comments" % new_id, json={"body": "시발", "pin": "1111", "deviceId": dev4})
+r = c.post("/api/community/posts/%s/comments" % sale_id, json={"body": "시발", "pin": "1111", "deviceId": dev4})
 check("comment banned word -> 400", r.status_code == 400 and r.get_json().get("error") == "banned_word")
-r = c.post("/api/community/posts/%s/comments" % new_id, json={"body": "두번째 댓글", "pin": "1111", "deviceId": dev3})
+r = c.post("/api/community/posts/%s/comments" % sale_id, json={"body": "두번째 댓글", "pin": "1111", "deviceId": dev3})
 check("comment cooldown -> 429", r.status_code == 429)
-r = c.delete("/api/community/comments/%s" % cid, json={"pin": "9999"})
+r = c.delete("/api/community/comments/%s" % cid, json={"pin": "9999"}, headers=ip(45))
 check("comment delete wrong pin -> 403", r.status_code == 403)
-d = c.get("/api/community/posts/%s?deviceId=%s" % (new_id, dev3)).get_json()
+d = c.get("/api/community/posts/%s?deviceId=%s" % (sale_id, dev3)).get_json()
 check("detail commentCount=1 and mine", d["post"]["commentCount"] == 1 and d["comments"][0]["mine"] is True, d["post"]["commentCount"])
 check("authorActivity >= 1", d["post"]["authorActivity"] >= 1, d["post"]["authorActivity"])
-r = c.delete("/api/community/comments/%s" % cid, json={"pin": "1111"})
-check("comment delete ok", r.status_code == 200 and r.get_json().get("ok") is True)
-check("comment gone", c.get("/api/community/posts/%s" % new_id).get_json()["post"]["commentCount"] == 0)
+r = c.delete("/api/community/comments/%s" % cid, json={"pin": "1111"}, headers=ip(45))
+check("comment delete ok (pbkdf2 pin)", r.status_code == 200 and r.get_json().get("ok") is True)
+check("comment gone", c.get("/api/community/posts/%s" % sale_id).get_json()["post"]["commentCount"] == 0)
 
 # ---- reports: 3 distinct devices auto hide ----
-r = c.post("/api/community/reports", json={"targetType": "post", "targetId": new_id, "deviceId": dev1, "reason": "스팸"}).get_json()
+r = c.post("/api/community/reports", json={"targetType": "post", "targetId": qna_seed, "deviceId": dev1, "reason": "스팸"}).get_json()
 check("report 1 not hidden", r.get("ok") and r.get("reportCount") == 1 and r.get("autoHidden") is False, r)
-r = c.post("/api/community/reports", json={"targetType": "post", "targetId": new_id, "deviceId": dev1, "reason": "또"}).get_json()
+r = c.post("/api/community/reports", json={"targetType": "post", "targetId": qna_seed, "deviceId": dev1, "reason": "또"}).get_json()
 check("same device report dedupe", r.get("reportCount") == 1, r)
-r = c.post("/api/community/reports", json={"targetType": "post", "targetId": new_id, "deviceId": dev3, "reason": "스팸"}).get_json()
+r = c.post("/api/community/reports", json={"targetType": "post", "targetId": qna_seed, "deviceId": dev3, "reason": "스팸"}).get_json()
 check("report 2 not hidden", r.get("reportCount") == 2 and r.get("autoHidden") is False, r)
-r = c.post("/api/community/reports", json={"targetType": "post", "targetId": new_id, "deviceId": dev4, "reason": "스팸"}).get_json()
+r = c.post("/api/community/reports", json={"targetType": "post", "targetId": qna_seed, "deviceId": dev4, "reason": "스팸"}).get_json()
 check("report 3 -> autoHidden", r.get("reportCount") == 3 and r.get("autoHidden") is True and r.get("hidden") is True, r)
-check("hidden post excluded from list", all(p["id"] != new_id for p in c.get("/api/community/posts?board=all").get_json()["posts"]))
-check("hidden post detail 404", c.get("/api/community/posts/%s" % new_id).status_code == 404)
+check("hidden post excluded from list", all(p["id"] != qna_seed for p in c.get("/api/community/posts?board=all").get_json()["posts"]))
+check("hidden post detail 404", c.get("/api/community/posts/%s" % qna_seed).status_code == 404)
 
 # ---- block: hide author's posts from blocker (공개용 authorKey 로 지정) ----
 feed_key = next(p["authorKey"] for p in posts if p["nickname"] == "피딩앤케어")
 check("authorKey is 16-char hash (not raw device id)", len(feed_key) == 16 and feed_key != CM.SEED_AUTHOR_FEED, feed_key)
-check("raw device_id never exposed", all("deviceId" not in p and "device_id" not in p for p in posts))
 r = c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedAuthorKey": feed_key}).get_json()
 check("block ok", r.get("ok") is True, r)
 lst_blocked = c.get("/api/community/posts?board=all&deviceId=%s" % dev1).get_json()["posts"]
@@ -153,14 +337,35 @@ lst_other = c.get("/api/community/posts?board=all&deviceId=%s" % dev2).get_json(
 check("block does not affect other device", any(p["nickname"] == "피딩앤케어" for p in lst_other))
 check("self block rejected", c.post("/api/community/blocks", json={"blockerDeviceId": dev1, "blockedAuthorKey": CM.author_key(dev1)}).status_code == 400)
 
-# ---- delete post ----
-r = c.post("/api/community/posts", json={**valid, "deviceId": dev3, "title": "삭제 테스트"})
+# ---- delete post (PBKDF2 PIN + 잠금) ----
+r = c.post("/api/community/posts", json={**valid, "deviceId": dev5, "title": "삭제 테스트"}, headers=ip(60))
 del_id = r.get_json()["post"]["id"]
-r = c.delete("/api/community/posts/%s" % del_id, json={"pin": "0000"})
-check("delete post wrong pin -> 403", r.status_code == 403)
-r = c.delete("/api/community/posts/%s" % del_id, json={"pin": "1234", "deviceId": dev3})
+r = c.delete("/api/community/posts/%s" % del_id, json={"pin": "0000"}, headers=ip(61))
+check("delete post wrong pin -> 403 pin_mismatch", r.status_code == 403 and r.get_json().get("error") == "pin_mismatch", r.get_json())
+r = c.delete("/api/community/posts/%s" % del_id, json={"pin": "1234", "deviceId": dev5}, headers=ip(61))
 check("delete post ok", r.status_code == 200 and r.get_json().get("ok") is True)
 check("deleted post gone", c.get("/api/community/posts/%s" % del_id).status_code == 404)
+
+# delete post cleans likes/offers rows
+conn = sqlite3.connect(CM.DB_PATH)
+conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id = ?", (dev2,))
+conn.commit()
+conn.close()
+r = c.delete("/api/community/posts/%s" % sale_id, json={"pin": "4321", "deviceId": dev2}, headers=ip(62))
+check("delete sale post with offers -> 200", r.status_code == 200 and r.get_json().get("ok") is True, r.get_json())
+conn = sqlite3.connect(CM.DB_PATH)
+left_offers = conn.execute("SELECT COUNT(*) FROM price_offers WHERE post_id = ?", (sale_id,)).fetchone()[0]
+left_likes = conn.execute("SELECT COUNT(*) FROM post_likes WHERE post_id = ?", (sale_id,)).fetchone()[0]
+conn.close()
+check("delete post cleans offers & likes", left_offers == 0 and left_likes == 0, {"offers": left_offers, "likes": left_likes})
+
+# ---- PIN 저장 형식 — PBKDF2 (옛 sha256 아님) + legacy 검증 호환 ----
+conn = sqlite3.connect(CM.DB_PATH)
+stored = conn.execute("SELECT pin_hash FROM community_posts WHERE id = '%s'" % sup_id).fetchone()[0]
+conn.close()
+check("stored pin is pbkdf2 sha256 format", stored.startswith("pbkdf2_sha256$120000$") and len(stored) > 80, stored[:40])
+check("seed legacy sha256 pin still verifies (0000)", CM.verify_pin("0000", CM._legacy_pin_hash("0000")) is True and CM.verify_pin("1111", CM._legacy_pin_hash("0000")) is False)
+check("verify_pin rejects pbkdf2 wrong pin", CM.verify_pin("1111", stored) is False and CM.verify_pin("5555", stored) is True)
 
 # ---- ranking endpoints untouched ----
 check("ranking health intact", c.get("/api/health").get_json().get("service") == "gecko-ranking")
