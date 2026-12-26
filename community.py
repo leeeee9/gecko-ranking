@@ -1,5 +1,5 @@
 """
-크레 모프 판독기 v2.2.1 — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
+크레 모프 판독기 v2.2.1-hardened — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
 
 - 로그인 없음(장벽 0): 기기 UUID(deviceId) + 글/댓글마다 4자리 PIN(PBKDF2 해시 저장)으로 삭제·관리 보호.
 - 기존 랭킹 API(/api/health, /api/load, /api/rankings, /api/score)와 같은 서버·같은 DB(DATABASE_URL)를 쓰되
@@ -14,6 +14,20 @@ v2.2.1 변경점
 3) 분양·용품 필수값: 사진 · 지역(region) · 연락 방법(contact_info) · 용품은 숫자 가격(price_krw, 무료=0) · 상태(item_condition)
 4) 당근식 가격 제안하기: price_offers(UNIQUE post_id, offerer_uuid) · 70% 하한 · 작성자 PIN 통과 시에만 목록
 5) 보안: PIN PBKDF2 저장 · 게시글+IP 5회 실패 시 15분 잠금 + 300ms 지연 · 좋아요 IP+UUID 분당 30회 제한
+
+v2.2.1-hardened 변경점 (0원 백엔드 보강 · API 응답 스펙은 v2.2.1 과 하위 호환)
+--------------------------------------------------------------------
+1) 전역 Rate Limit 확장(인메모리 슬라이딩 윈도우 · 자동 cleanup · 초과 시 429 + Retry-After)
+   - 글쓰기 POST /posts              : IP당·기기당 분당 5건 · 시간당 20건
+   - 댓글   POST /posts/<id>/comments: IP당·기기당 분당 10건
+   - 제안   POST /posts/<id>/offers  : IP당·기기당 분당 5건 (+ 기존 IP 시간당 30건)
+   - 신고   POST /reports            : IP당·기기당 분당 5건
+   - 좋아요 POST /posts/<id>/like    : 기존 IP+UUID 분당 30회 유지 + Retry-After 헤더
+2) GET /health 에 신고·자동숨김 집계 숫자 추가(민감 정보 없음 · DB 조회 실패해도 200 유지)
+   - auto_hidden_count_24h : 최근 24시간 안에 신고 3건으로 자동 숨김된 글 수
+   - pending_reports_count : 아직 숨김 전인 글/댓글에 쌓여 있는 신고 건수(행 수)
+   - pending_report_targets: 위 신고가 걸린 대상(글/댓글) 수 · stats_ok · stats_cached_at
+   - 집계는 COMMUNITY_HEALTH_STATS_TTL(기본 1800초) 동안 캐시 — 10분 keep-alive 가 무료 Neon DB 를 깨우지 않게.
 
 엔드포인트
 ----------
@@ -120,8 +134,29 @@ _schema_ready = {"pg": False, "sqlite": False}
 _last_request = {"at": 0.0}
 
 # 인메모리 rate limiter (프로세스별 · 서버 재시작 시 초기화 — 짧은 창 도배 방어용)
+# gunicorn 워커가 2개라 실제 한도는 워커별 적용(최대 2배) — 짧은 창 도배 방어가 목적이다.
 _rl_lock = threading.Lock()
-_rl_events = {}
+_rl_events = {}      # key -> [이벤트 시각 ms, ...]
+_rl_windows = {}     # key -> 창 길이 ms (만료 정리 기준)
+_rl_last_cleanup = [0]
+
+VERSION = "2.2.1-hardened"
+
+# v2.2.1-hardened 전역 rate limit 상수
+RATE_MINUTE_MS = 60 * 1000
+RATE_HOUR_MS = 60 * 60 * 1000
+POST_RATE_PER_MINUTE = 5         # 글쓰기: IP당 · 기기당 분당 5건
+POST_RATE_PER_HOUR = 20          # 글쓰기: IP당 · 기기당 시간당 20건
+COMMENT_RATE_PER_MINUTE = 10     # 댓글: IP당 · 기기당 분당 10건
+OFFER_RATE_PER_MINUTE = 5        # 가격 제안: IP당 · 기기당 분당 5건
+REPORT_RATE_PER_MINUTE = 5       # 신고: IP당 · 기기당 분당 5건
+_RL_CLEANUP_INTERVAL_MS = 30 * 1000
+_RL_MAX_KEYS = 5000
+
+# health 집계 캐시 — keep-alive(10분)가 매번 DB 를 깨우지 않도록 기본 30분 캐시
+HEALTH_STATS_TTL_S = float(os.environ.get("COMMUNITY_HEALTH_STATS_TTL", "1800"))
+_health_stats_lock = threading.Lock()
+_health_stats_cache = {"at": 0.0, "data": None}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -530,23 +565,128 @@ def decode_images(payload):
     return out
 
 
-# ---- rate limit (인메모리) ----
+# ---- rate limit (인메모리 슬라이딩 윈도우 + 자동 cleanup) ----
 
-def rate_limit_take(key, limit, window_ms):
-    """key 로 window 안에 limit 회를 넘으면 False. 아니면 기록하고 True."""
+def _rl_cleanup_locked(now):
+    """가장 최근 이벤트도 창을 벗어난 키를 지운다(30초마다 또는 키 수가 상한을 넘으면 실행)."""
+    if now - _rl_last_cleanup[0] < _RL_CLEANUP_INTERVAL_MS and len(_rl_events) <= _RL_MAX_KEYS:
+        return
+    for k in list(_rl_events.keys()):
+        arr = _rl_events.get(k) or []
+        window = _rl_windows.get(k, 0)
+        if not arr or now - arr[-1] >= window:
+            _rl_events.pop(k, None)
+            _rl_windows.pop(k, None)
+    _rl_last_cleanup[0] = now
+    # 하드 상한 — 정리 후에도 넘치면 가장 오래된 키부터 버린다(메모리 누수 방지).
+    if len(_rl_events) > _RL_MAX_KEYS:
+        order = sorted(_rl_events.keys(), key=lambda k: _rl_events[k][-1] if _rl_events[k] else 0)
+        for k in order[: len(_rl_events) - _RL_MAX_KEYS]:
+            _rl_events.pop(k, None)
+            _rl_windows.pop(k, None)
+
+
+def rate_limit_consume(checks):
+    """checks=[(key, limit, window_ms), ...] 슬라이딩 윈도우 검사.
+    - 하나라도 한도를 넘으면 아무것도 기록하지 않고 (False, retry_after_sec) — Retry-After 용 남은 초.
+    - 모두 여유가 있으면 전부 기록하고 (True, 0)."""
     now = _now_ms()
     with _rl_lock:
-        arr = [t for t in _rl_events.get(key, []) if now - t < window_ms]
-        if len(arr) >= limit:
-            _rl_events[key] = arr
-            return False
-        arr.append(now)
-        _rl_events[key] = arr
-        if len(_rl_events) > 2000:
-            for k in list(_rl_events.keys())[:500]:
-                if k != key:
-                    _rl_events.pop(k, None)
-        return True
+        _rl_cleanup_locked(now)
+        retry_sec = 0
+        for key, limit, window_ms in checks:
+            arr = [t for t in _rl_events.get(key, ()) if now - t < window_ms]
+            if arr:
+                _rl_events[key] = arr
+                _rl_windows[key] = window_ms
+            else:
+                _rl_events.pop(key, None)
+                _rl_windows.pop(key, None)
+            if len(arr) >= limit:
+                oldest = arr[0] if arr else now
+                wait_ms = max(1, window_ms - (now - oldest))
+                retry_sec = max(retry_sec, (wait_ms + 999) // 1000)
+        if retry_sec > 0:
+            return False, retry_sec
+        for key, _limit, window_ms in checks:
+            _rl_events.setdefault(key, []).append(now)
+            _rl_windows[key] = window_ms
+        return True, 0
+
+
+def rate_limit_take(key, limit, window_ms):
+    """key 로 window 안에 limit 회를 넘으면 False. 아니면 기록하고 True. (기존 호출부 호환)"""
+    ok, _retry = rate_limit_consume([(key, limit, window_ms)])
+    return ok
+
+
+def _rate_limited(retry_after_sec, message):
+    """429 + Retry-After(초) 공통 응답 — 기존 rate_limited JSON 스펙에 retryAfterSec 만 더한다."""
+    retry_after_sec = max(1, int(retry_after_sec))
+    resp = jsonify(ok=False, error="rate_limited", message=message, retryAfterSec=retry_after_sec)
+    resp.status_code = 429
+    resp.headers["Retry-After"] = str(retry_after_sec)
+    return resp
+
+
+# ---- health 집계 (신고 누적 대기 · 자동 숨김 수 — 민감 정보 없이 숫자만) ----
+
+def _query_health_stats():
+    """SELECT 만 하는 집계 조회. (auto_hidden_count_24h, pending_reports_count, pending_report_targets)"""
+    cutoff = _now_ms() - 24 * 60 * 60 * 1000
+    conn, is_pg = get_db()
+    try:
+        hidden = _one(
+            conn, is_pg,
+            "SELECT COUNT(*) AS c FROM community_posts WHERE hidden = 1 AND updated_at >= ?",
+            (cutoff,),
+        )
+        pending = _one(
+            conn, is_pg,
+            "SELECT COUNT(*) AS c, COUNT(DISTINCT r.target_type || ':' || r.target_id) AS t "
+            "FROM community_reports r "
+            "WHERE (r.target_type = 'post' AND EXISTS (SELECT 1 FROM community_posts p WHERE p.id = r.target_id AND p.hidden = 0)) "
+            "OR (r.target_type = 'comment' AND EXISTS (SELECT 1 FROM community_comments c WHERE c.id = r.target_id AND c.hidden = 0))",
+            (),
+        )
+    finally:
+        close_db(conn, is_pg)
+    return {
+        "auto_hidden_count_24h": int((hidden or {}).get("c") or 0),
+        "pending_reports_count": int((pending or {}).get("c") or 0),
+        "pending_report_targets": int((pending or {}).get("t") or 0),
+    }
+
+
+def _get_health_stats():
+    """TTL 캐시 — 실패해도 예외를 올리지 않는다(health 가 500이 되지 않게)."""
+    now_s = time.time()
+    with _health_stats_lock:
+        cached = _health_stats_cache.get("data")
+        at = _health_stats_cache.get("at", 0.0)
+        fresh = cached is not None and (now_s - at) < HEALTH_STATS_TTL_S
+    if fresh:
+        return dict(cached, stats_ok=True, stats_cached_at=_iso(int(at * 1000)))
+    try:
+        data = _query_health_stats()
+    except Exception as exc:
+        app_log("health stats 실패: %s" % exc.__class__.__name__)
+        with _health_stats_lock:
+            stale = _health_stats_cache.get("data")
+            at = _health_stats_cache.get("at", 0.0)
+        if stale is not None:
+            return dict(stale, stats_ok=False, stats_cached_at=_iso(int(at * 1000)))
+        return {
+            "auto_hidden_count_24h": None,
+            "pending_reports_count": None,
+            "pending_report_targets": None,
+            "stats_ok": False,
+            "stats_cached_at": None,
+        }
+    with _health_stats_lock:
+        _health_stats_cache["at"] = now_s
+        _health_stats_cache["data"] = data
+    return dict(data, stats_ok=True, stats_cached_at=_iso(int(now_s * 1000)))
 
 
 # ---- PIN 잠금 ----
@@ -817,13 +957,20 @@ def _liked_post_ids(conn, is_pg, device_id, post_ids):
 
 @community_bp.get("/health")
 def community_health():
+    stats = _get_health_stats()
     return jsonify(
         ok=True,
         service="gecko-morph-community",
-        version="2.2.1",
+        version=VERSION,
         storage=storage_name(),
         boards=list(BOARDS),
         time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        # v2.2.1-hardened — 집계 숫자만(기기 UUID·연락처 등 민감 정보 없음)
+        auto_hidden_count_24h=stats.get("auto_hidden_count_24h"),
+        pending_reports_count=stats.get("pending_reports_count"),
+        pending_report_targets=stats.get("pending_report_targets"),
+        stats_ok=stats.get("stats_ok"),
+        stats_cached_at=stats.get("stats_cached_at"),
     )
 
 
@@ -1028,6 +1175,18 @@ def community_create_post():
     if hit:
         return _err("banned_word", "금지어/도배 문구가 포함되어 있어요 (%s) — 업체 도배·욕설·스팸은 올릴 수 없어요" % hit)
 
+    # v2.2.1-hardened — 글쓰기 rate limit: IP당·기기당 분당 5건 · 시간당 20건 (사진 디코딩 전에 막는다)
+    ip = client_ip()
+    checks = [
+        ("post:ip:%s:1m" % ip, POST_RATE_PER_MINUTE, RATE_MINUTE_MS),
+        ("post:ip:%s:1h" % ip, POST_RATE_PER_HOUR, RATE_HOUR_MS),
+        ("post:dev:%s:1m" % device_id, POST_RATE_PER_MINUTE, RATE_MINUTE_MS),
+        ("post:dev:%s:1h" % device_id, POST_RATE_PER_HOUR, RATE_HOUR_MS),
+    ]
+    allowed, retry = rate_limit_consume(checks)
+    if not allowed:
+        return _rate_limited(retry, "글을 너무 많이 올리고 있어요 — 잠시 뒤에 다시 시도해 주세요")
+
     try:
         images = decode_images(data.get("imageBase64") if data.get("imageBase64") is not None else data.get("images"))
     except ValueError as exc:
@@ -1140,10 +1299,11 @@ def community_toggle_like(post_id):
     if not is_valid_device_id(device_id):
         return _err("bad_device_id", "기기 식별자가 올바르지 않아요")
     ip = client_ip()
-    if not rate_limit_take("like:%s:%s" % (ip, device_id), LIKE_RATE_LIMIT, LIKE_RATE_WINDOW_MS):
-        resp = jsonify(ok=False, error="rate_limited", message="좋아요를 너무 빠르게 누르고 있어요 — 잠시 뒤에 다시 시도해 주세요")
-        resp.status_code = 429
-        return resp
+    allowed, retry = rate_limit_consume([
+        ("like:%s:%s" % (ip, device_id), LIKE_RATE_LIMIT, LIKE_RATE_WINDOW_MS),
+    ])
+    if not allowed:
+        return _rate_limited(retry, "좋아요를 너무 빠르게 누르고 있어요 — 잠시 뒤에 다시 시도해 주세요")
     try:
         conn, is_pg = get_db()
     except Exception:
@@ -1239,11 +1399,15 @@ def community_create_offer(post_id):
     if hit:
         return _err("banned_word", "금지어/도배 문구가 포함되어 있어요 (%s)" % hit)
 
+    # v2.2.1-hardened — 가격 제안 rate limit: IP당·기기당 분당 5건 + 기존 IP 시간당 30건
     ip = client_ip()
-    if not rate_limit_take("offer:" + ip, OFFER_IP_HOURLY_LIMIT, 60 * 60 * 1000):
-        resp = jsonify(ok=False, error="rate_limited", message="가격 제안을 너무 많이 보내고 있어요 — 잠시 뒤에 다시 시도해 주세요")
-        resp.status_code = 429
-        return resp
+    allowed, retry = rate_limit_consume([
+        ("offer:ip:%s:1m" % ip, OFFER_RATE_PER_MINUTE, RATE_MINUTE_MS),
+        ("offer:ip:%s:1h" % ip, OFFER_IP_HOURLY_LIMIT, RATE_HOUR_MS),
+        ("offer:dev:%s:1m" % device_id, OFFER_RATE_PER_MINUTE, RATE_MINUTE_MS),
+    ])
+    if not allowed:
+        return _rate_limited(retry, "가격 제안을 너무 많이 보내고 있어요 — 잠시 뒤에 다시 시도해 주세요")
 
     now = _now_ms()
     try:
@@ -1405,6 +1569,15 @@ def community_create_comment(post_id):
     if hit:
         return _err("banned_word", "금지어/도배 문구가 포함되어 있어요 (%s)" % hit)
 
+    # v2.2.1-hardened — 댓글 rate limit: IP당·기기당 분당 10건
+    ip = client_ip()
+    allowed, retry = rate_limit_consume([
+        ("comment:ip:%s:1m" % ip, COMMENT_RATE_PER_MINUTE, RATE_MINUTE_MS),
+        ("comment:dev:%s:1m" % device_id, COMMENT_RATE_PER_MINUTE, RATE_MINUTE_MS),
+    ])
+    if not allowed:
+        return _rate_limited(retry, "댓글을 너무 많이 달고 있어요 — 잠시 뒤에 다시 시도해 주세요")
+
     now = _now_ms()
     try:
         conn, is_pg = get_db()
@@ -1473,6 +1646,15 @@ def community_report():
         return _err("bad_target", "신고 대상을 찾을 수 없어요")
     if not is_valid_device_id(device_id):
         return _err("bad_device_id", "기기 식별자가 올바르지 않아요")
+
+    # v2.2.1-hardened — 신고 rate limit: IP당·기기당 분당 5건
+    ip = client_ip()
+    allowed, retry = rate_limit_consume([
+        ("report:ip:%s:1m" % ip, REPORT_RATE_PER_MINUTE, RATE_MINUTE_MS),
+        ("report:dev:%s:1m" % device_id, REPORT_RATE_PER_MINUTE, RATE_MINUTE_MS),
+    ])
+    if not allowed:
+        return _rate_limited(retry, "신고를 너무 많이 보내고 있어요 — 잠시 뒤에 다시 시도해 주세요")
 
     now = _now_ms()
     try:

@@ -10,6 +10,9 @@ venv/
 *.sqlite3
 data/
 
+# 커뮤니티 JSON 백업 스냅샷(기기 UUID·연락처·PIN 해시 포함 — 저장소에 넣지 않는다)
+backups/
+
 # 환경/에디터
 .env
 .env.*

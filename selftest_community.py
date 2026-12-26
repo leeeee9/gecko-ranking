@@ -36,7 +36,9 @@ def ip(n):
 
 # ---- health ----
 h = c.get("/api/community/health").get_json()
-check("community health 2.2.1", h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == "2.2.1", h)
+check("community health 2.2.1-hardened", h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == "2.2.1-hardened", h)
+check("health has report/hide count fields", all(k in h for k in ("auto_hidden_count_24h", "pending_reports_count", "stats_ok"))
+      and h.get("auto_hidden_count_24h") is not None and h.get("pending_reports_count") is not None, {k: h.get(k) for k in ("auto_hidden_count_24h", "pending_reports_count", "stats_ok")})
 check("health boards order sale→supplies→qna→showcase", h.get("boards") == ["sale", "supplies", "qna", "showcase"], h.get("boards"))
 
 # ---- seeds ----
@@ -85,7 +87,7 @@ check("banned word -> 400", r.get("error") == "banned_word", r)
 r = c.post("/api/community/posts", json={**valid, "contactUrl": "javascript:alert(1)"}).get_json()
 check("bad contactUrl -> 400", r.get("error") == "bad_contact_url", r)
 big = base64.b64encode(b"\xff\xd8" + b"0" * (301 * 1024)).decode()
-r = c.post("/api/community/posts", json={**valid, "title": "큰 사진", "imageBase64": big, "deviceId": dev2}).get_json()
+r = c.post("/api/community/posts", json={**valid, "title": "큰 사진", "imageBase64": big, "deviceId": dev2}, headers=ip(102)).get_json()
 check("image > 300KB -> 400", r.get("error") == "bad_image", r)
 
 jpeg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"x" * 1200).decode()
@@ -107,7 +109,7 @@ check("sale without contact -> contact_required", r.get("error") == "contact_req
 r = c.post("/api/community/posts", json={**sale_base, "priceKrw": "십만원"}).get_json()
 check("sale bad priceKrw -> bad_price", r.get("error") == "bad_price", r)
 
-r = c.post("/api/community/posts", json=sale_base)
+r = c.post("/api/community/posts", json=sale_base, headers=ip(103))
 p = r.get_json()
 check("create sale post 201", r.status_code == 201 and p.get("ok") is True, p.get("error"))
 sale_id = p.get("post", {}).get("id", "")
@@ -131,7 +133,7 @@ check("GET detail has no offer list/memo/contact leak",
 check("raw device_id never exposed", all("deviceId" not in x and "device_id" not in x for x in c.get("/api/community/posts?board=all").get_json()["posts"]))
 
 # cooldown
-r = c.post("/api/community/posts", json={**valid, "deviceId": dev2, "title": "두번째 글"})
+r = c.post("/api/community/posts", json={**valid, "deviceId": dev2, "title": "두번째 글"}, headers=ip(103))
 check("30s cooldown -> 429", r.status_code == 429 and r.get_json().get("error") == "cooldown", r.get_json())
 
 # supplies 필수값 (별도 기기)
@@ -151,7 +153,7 @@ r = c.post("/api/community/posts", json={k: v for k, v in sup.items() if k != "p
 check("supplies without priceKrw -> price_required", r.get("error") == "price_required", r)
 r = c.post("/api/community/posts", json={**sup, "itemCondition": "broken"}).get_json()
 check("supplies bad condition -> bad_condition", r.get("error") == "bad_condition", r)
-r = c.post("/api/community/posts", json={**sup, "priceKrw": 0})
+r = c.post("/api/community/posts", json={**sup, "priceKrw": 0}, headers=ip(104))
 sup_post = r.get_json().get("post", {})
 check("supplies free(0원) accepted 201", r.status_code == 201 and sup_post.get("priceKrw") == 0 and sup_post.get("itemCondition") == "used", r.get_json().get("error"))
 sup_id = sup_post.get("id", "")
@@ -161,14 +163,14 @@ conn = sqlite3.connect(CM.DB_PATH)
 conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id IN (?, ?, ?)", (dev2, dev3, dev1))
 conn.commit()
 conn.close()
-r = c.post("/api/community/posts", json={**valid, "board": "morph_q", "deviceId": dev4, "title": "구 클라이언트 질문"})
+r = c.post("/api/community/posts", json={**valid, "board": "morph_q", "deviceId": dev4, "title": "구 클라이언트 질문"}, headers=ip(105))
 check("legacy board=morph_q write accepted → qna", r.status_code == 201 and r.get_json()["post"]["board"] == "qna", r.get_json().get("error"))
-r = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"})
+r = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"}, headers=ip(106))
 conn = sqlite3.connect(CM.DB_PATH)
 conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id = ?", (dev4,))
 conn.commit()
 conn.close()
-r2 = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"})
+r2 = c.post("/api/community/posts", json={**valid, "board": "care_qna", "deviceId": dev4, "title": "구 클라이언트 케어 질문"}, headers=ip(106))
 check("legacy board=care_qna write accepted → qna", r2.status_code == 201 and r2.get_json()["post"]["board"] == "qna", r2.get_json().get("error"))
 
 # ---- 좋아요 토글 + 인기순 ----
@@ -213,7 +215,7 @@ for i in range(30):
         rl_ok = False
         break
 r31 = c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": rl_dev}, headers=ip(50))
-check("like 30/min allowed, 31st -> 429 rate_limited", rl_ok and r31.status_code == 429 and r31.get_json().get("error") == "rate_limited", {"code": r31.status_code, "body": r31.get_json()})
+check("like 30/min allowed, 31st -> 429 rate_limited + Retry-After", rl_ok and r31.status_code == 429 and r31.get_json().get("error") == "rate_limited" and int(r31.headers.get("Retry-After", "0")) >= 1, {"code": r31.status_code, "body": r31.get_json(), "ra": r31.headers.get("Retry-After")})
 # 다른 IP 는 영향 없음
 check("like rate limit is per IP+UUID (other IP ok)", c.post("/api/community/posts/%s/like" % sup_id, json={"deviceId": rl_dev}, headers=ip(51)).status_code == 200)
 
@@ -238,7 +240,7 @@ check("offer on free post (price 0) has no floor",
       c.post("/api/community/posts/%s/offers" % sup_id, json={"deviceId": dev1, "offerPriceKrw": 1000, "contactInfo": "DM"}, headers=ip(14)).get_json().get("error") == "offers_closed")
 qna_seed = c.post("/api/community/posts", json={**valid, "deviceId": dev5, "title": "제안 불가 게시판"}, headers=ip(15)).get_json()["post"]["id"]
 check("offer on qna board -> offers_not_allowed",
-      c.post("/api/community/posts/%s/offers" % qna_seed, json={"deviceId": dev1, "offerPriceKrw": 1000, "contactInfo": "DM"}, headers=ip(16)).get_json().get("error") == "offers_not_allowed")
+      c.post("/api/community/posts/%s/offers" % qna_seed, json={"deviceId": dev3, "offerPriceKrw": 1000, "contactInfo": "DM"}, headers=ip(16)).get_json().get("error") == "offers_not_allowed")
 
 # GET 응답에는 offerCount 만 — 금액·메모·연락처 누출 없음
 det_raw = c.get("/api/community/posts/%s" % sale_id).get_data(as_text=True)
@@ -293,7 +295,7 @@ conn = sqlite3.connect(CM.DB_PATH)
 conn.execute("UPDATE community_posts SET created_at = created_at - 120000 WHERE device_id IN (?, ?, ?)", (dev4, dev5, dev2))
 conn.commit()
 conn.close()
-r = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": dev4, "title": "구 클라이언트 질문"})
+r = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": dev4, "title": "구 클라이언트 질문"}, headers=ip(107))
 check("duplicate post -> 409", r.status_code == 409 and r.get_json().get("error") == "duplicate_post", r.get_json())
 
 # ---- comments ----
@@ -366,6 +368,125 @@ conn.close()
 check("stored pin is pbkdf2 sha256 format", stored.startswith("pbkdf2_sha256$120000$") and len(stored) > 80, stored[:40])
 check("seed legacy sha256 pin still verifies (0000)", CM.verify_pin("0000", CM._legacy_pin_hash("0000")) is True and CM.verify_pin("1111", CM._legacy_pin_hash("0000")) is False)
 check("verify_pin rejects pbkdf2 wrong pin", CM.verify_pin("1111", stored) is False and CM.verify_pin("5555", stored) is True)
+
+# ================= v2.2.1-hardened: 전역 rate limit · health 집계 =================
+
+# ---- (1) 단위: 슬라이딩 윈도우 consume + 다중 창 + cleanup ----
+ok1, _ = CM.rate_limit_consume([("unit:rl:a", 2, 1000)])
+ok2, _ = CM.rate_limit_consume([("unit:rl:a", 2, 1000)])
+ok3, retry3 = CM.rate_limit_consume([("unit:rl:a", 2, 1000)])
+check("rate_limit_consume: limit 2/1s -> 3rd blocked with retry>=1", ok1 and ok2 and (not ok3) and retry3 >= 1, retry3)
+CM._rl_events["unit:rl:a"] = [t - 1001 for t in CM._rl_events["unit:rl:a"]]
+ok4, _ = CM.rate_limit_consume([("unit:rl:a", 2, 1000)])
+check("sliding window: allowed again after window passes", ok4 is True)
+okA, _ = CM.rate_limit_consume([("unit:rl:b", 1, 60000), ("unit:rl:c", 1, 60000)])
+okB, rB = CM.rate_limit_consume([("unit:rl:b", 1, 60000), ("unit:rl:c", 5, 60000)])
+check("multi-window: blocked means nothing else is recorded", okA and (not okB) and len(CM._rl_events.get("unit:rl:c", [])) == 1 and rB >= 1, rB)
+CM._rl_events["unit:rl:stale"] = [CM._now_ms() - 5000]
+CM._rl_windows["unit:rl:stale"] = 1000
+CM._rl_last_cleanup[0] = 0
+CM._rl_cleanup_locked(CM._now_ms())
+check("cleanup removes expired keys", "unit:rl:stale" not in CM._rl_events and "unit:rl:stale" not in CM._rl_windows)
+
+
+def _shift_rl(key_part, delta_ms):
+    """시간 경과를 흉내 — 해당 창의 이벤트 시각을 delta_ms 만큼 민다(음수=과거)."""
+    for k in list(CM._rl_events.keys()):
+        if key_part in k:
+            CM._rl_events[k] = [t + delta_ms for t in CM._rl_events[k]]
+
+
+# ---- (2) 글쓰기: IP/기기당 분당 5건 · 시간당 20건 ----
+prl_ip = ip(80)
+post_rl_devs = ["device-postrl-000%d" % i for i in range(6)]
+st = []
+for i in range(5):
+    rr = c.post("/api/community/posts", json={**valid, "deviceId": post_rl_devs[i], "title": "분당 제한 테스트 %d" % i, "body": "본문 %d" % i}, headers=prl_ip)
+    st.append(rr.status_code)
+r6 = c.post("/api/community/posts", json={**valid, "deviceId": post_rl_devs[5], "title": "분당 제한 테스트 6", "body": "본문 6"}, headers=prl_ip)
+check("post rate limit: 5 posts/min allowed", st == [201] * 5, st)
+check("post 6th in a minute -> 429 rate_limited + Retry-After", r6.status_code == 429 and r6.get_json().get("error") == "rate_limited" and int(r6.headers.get("Retry-After", "0")) >= 1 and r6.get_json().get("retryAfterSec", 0) >= 1, {"s": r6.status_code, "b": r6.get_json(), "ra": r6.headers.get("Retry-After")})
+check("post rate limit IP keyed: other IP+device unaffected", c.post("/api/community/posts", json={**valid, "deviceId": "device-postrl-other", "title": "다른 IP 글", "body": "본문"}, headers=ip(81)).status_code == 201)
+for i in range(4):
+    c.post("/api/community/posts", json={**valid, "deviceId": post_rl_devs[0], "title": "기기 제한 %d" % i, "body": "본문"}, headers=ip(82 + i))
+rd = c.post("/api/community/posts", json={**valid, "deviceId": post_rl_devs[0], "title": "기기 제한 5", "body": "본문"}, headers=ip(86))
+check("post rate limit per device: 6th from same device (fresh IP) -> 429", rd.status_code == 429 and rd.get_json().get("error") == "rate_limited" and int(rd.headers.get("Retry-After", "0")) >= 1, rd.get_json())
+
+hr_ip = ip(90)
+hr_devs = ["device-posthr-%04d" % i for i in range(21)]
+hr_st = []
+for i in range(20):
+    if i and i % 5 == 0:
+        _shift_rl("post:ip:10.77.0.90:1m", -61000)  # 분당 창만 1분 지난 것처럼
+    rr = c.post("/api/community/posts", json={**valid, "deviceId": hr_devs[i], "title": "시간 제한 %d" % i, "body": "본문 %d" % i}, headers=hr_ip)
+    hr_st.append(rr.status_code)
+_shift_rl("post:ip:10.77.0.90:1m", -61000)
+r21 = c.post("/api/community/posts", json={**valid, "deviceId": hr_devs[20], "title": "시간 제한 21", "body": "본문"}, headers=hr_ip)
+check("post hourly: 20/hour allowed (minute window aged)", hr_st == [201] * 20, hr_st)
+check("post 21st in an hour -> 429 + Retry-After >= 60", r21.status_code == 429 and r21.get_json().get("error") == "rate_limited" and int(r21.headers.get("Retry-After", "0")) >= 60, {"b": r21.get_json(), "ra": r21.headers.get("Retry-After")})
+
+# ---- (3) 댓글: IP/기기당 분당 10건 ----
+com_ip = ip(110)
+com_devs = ["device-comrl-%04d" % i for i in range(11)]
+com_st = [c.post("/api/community/posts/%s/comments" % sup_id, json={"body": "댓글 제한 %d" % i, "pin": "1111", "deviceId": com_devs[i]}, headers=com_ip).status_code for i in range(10)]
+r11c = c.post("/api/community/posts/%s/comments" % sup_id, json={"body": "댓글 제한 11", "pin": "1111", "deviceId": com_devs[10]}, headers=com_ip)
+check("comment rate limit: 10/min allowed", com_st == [201] * 10, com_st)
+check("comment 11th in a minute -> 429 + Retry-After", r11c.status_code == 429 and r11c.get_json().get("error") == "rate_limited" and int(r11c.headers.get("Retry-After", "0")) >= 1, {"b": r11c.get_json(), "ra": r11c.headers.get("Retry-After")})
+check("comment rate limit keys (ip + device) recorded", "comment:ip:10.77.0.110:1m" in CM._rl_events and "comment:dev:%s:1m" % com_devs[0] in CM._rl_events)
+
+# ---- (4) 가격 제안: IP/기기당 분당 5건 (+ IP 시간당 30건 유지) ----
+off_post = c.post("/api/community/posts", json={**sale_base, "deviceId": "device-offrl-seller", "title": "제안 제한 테스트", "contactInfo": "오픈채팅 https://open.kakao.com/o/test", "contactUrl": "", "priceKrw": 100000, "acceptOffers": True}, headers=ip(111)).get_json().get("post", {}).get("id", "")
+off_ip = ip(112)
+off_st = [c.post("/api/community/posts/%s/offers" % off_post, json={"deviceId": "device-offrl-%04d" % i, "offerPriceKrw": 80000, "contactInfo": "DM @%d" % i}, headers=off_ip).status_code for i in range(5)]
+r6o = c.post("/api/community/posts/%s/offers" % off_post, json={"deviceId": "device-offrl-0006", "offerPriceKrw": 80000, "contactInfo": "DM"}, headers=off_ip)
+check("offer rate limit: 5/min allowed", off_st == [201] * 5, off_st)
+check("offer 6th in a minute -> 429 + Retry-After", r6o.status_code == 429 and r6o.get_json().get("error") == "rate_limited" and int(r6o.headers.get("Retry-After", "0")) >= 1, {"b": r6o.get_json(), "ra": r6o.headers.get("Retry-After")})
+check("offer rate limit: other IP unaffected", c.post("/api/community/posts/%s/offers" % off_post, json={"deviceId": "device-offrl-0006", "offerPriceKrw": 80000, "contactInfo": "DM"}, headers=ip(113)).status_code == 201)
+
+# ---- (5) 신고: IP/기기당 분당 5건 ----
+rep_ip = ip(114)
+rep_st = [c.post("/api/community/reports", json={"targetType": "post", "targetId": sup_id, "deviceId": "device-reprl-%04d" % i, "reason": "도배"}, headers=rep_ip).status_code for i in range(5)]
+r6r = c.post("/api/community/reports", json={"targetType": "post", "targetId": sup_id, "deviceId": "device-reprl-0005", "reason": "도배"}, headers=rep_ip)
+check("report rate limit: 5/min allowed (returns 200)", rep_st == [200] * 5, rep_st)
+check("report 6th in a minute -> 429 + Retry-After", r6r.status_code == 429 and r6r.get_json().get("error") == "rate_limited" and int(r6r.headers.get("Retry-After", "0")) >= 1, {"b": r6r.get_json(), "ra": r6r.headers.get("Retry-After")})
+check("report 3 distinct devices auto-hid sup_id", all(p["id"] != sup_id for p in c.get("/api/community/posts?board=supplies").get_json()["posts"]))
+pending_post = c.post("/api/community/posts", json={**valid, "deviceId": "device-pending-0001", "title": "신고 대기 테스트", "body": "대기 본문"}, headers=ip(115)).get_json()["post"]["id"]
+c.post("/api/community/reports", json={"targetType": "post", "targetId": pending_post, "deviceId": "device-pending-0002", "reason": "확인 필요"}, headers=ip(115))
+
+# ---- (6) health 집계 노출 (24h 자동 숨김 · 신고 대기) ----
+CM._health_stats_cache["at"] = 0.0
+CM._health_stats_cache["data"] = None
+h2 = c.get("/api/community/health").get_json()
+check("health auto_hidden_count_24h >= 2 (qna_seed, sup_id)", isinstance(h2.get("auto_hidden_count_24h"), int) and h2["auto_hidden_count_24h"] >= 2, {k: h2.get(k) for k in ("auto_hidden_count_24h", "pending_reports_count", "stats_ok")})
+check("health pending_reports_count == 1 (visible report target only)", h2.get("pending_reports_count") == 1 and h2.get("pending_report_targets") == 1, {k: h2.get(k) for k in ("pending_reports_count", "pending_report_targets")})
+check("health stats_ok true + cached_at ISO", h2.get("stats_ok") is True and isinstance(h2.get("stats_cached_at"), str), {k: h2.get(k) for k in ("stats_ok", "stats_cached_at")})
+raw_health = c.get("/api/community/health").get_data(as_text=True)
+check("health exposes no device ids / ips / pin hashes", all(s not in raw_health for s in ("device-", "10.77.0.", "pin_hash", "pbkdf2")))
+
+orig_get_db = CM.get_db
+
+
+def _boom_db():
+    raise RuntimeError("db down")
+
+
+CM.get_db = _boom_db
+try:
+    hc = c.get("/api/community/health").get_json()  # 캐시 적중 → DB 안 부름
+finally:
+    CM.get_db = orig_get_db
+check("health uses TTL cache (no DB hit within TTL)", hc.get("stats_ok") is True and hc.get("pending_reports_count") == 1, hc.get("stats_ok"))
+CM._health_stats_cache["at"] = 0.0
+CM._health_stats_cache["data"] = None
+CM.get_db = _boom_db
+try:
+    hfail = c.get("/api/community/health")
+finally:
+    CM.get_db = orig_get_db
+hf = hfail.get_json()
+check("health stays 200 ok when stats DB fails (nulls, stats_ok false)", hfail.status_code == 200 and hf.get("ok") is True and hf.get("stats_ok") is False and hf.get("auto_hidden_count_24h") is None and hf.get("pending_reports_count") is None, hf)
+hf2 = c.get("/api/community/health").get_json()
+check("health recovers after DB failure (failure not cached)", hf2.get("stats_ok") is True and hf2.get("auto_hidden_count_24h", 0) >= 2, hf2.get("stats_ok"))
 
 # ---- ranking endpoints untouched ----
 check("ranking health intact", c.get("/api/health").get_json().get("service") == "gecko-ranking")

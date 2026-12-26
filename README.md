@@ -121,3 +121,75 @@ curl -s -X POST localhost:5000/api/score -H 'Content-Type: application/json' \
 금지어·도배 필터(`banned_word`) · 사진 최대 2장, 1장 300KB 이하 JPEG/PNG · 닉네임 빈칸이면 `익명 브리더` ·
 시드 글 8개(4개 게시판) + 시드 댓글 3개가 `ON CONFLICT DO NOTHING` 으로 idempotent 하게 들어갑니다.
 새 테이블: `community_posts`, `community_post_images`, `community_comments`, `community_reports`, `community_blocks`, `community_meta`.
+
+---
+
+## v2.2.1-hardened — 0원 보강 (전역 Rate Limit · 신고/자동숨김 집계 · 백업)
+
+기존 v2.2.1 API 응답 스펙은 그대로 두고(하위 호환) 백엔드만 보강했습니다. `GET /api/community/health` 의 `version` 이 `2.2.1-hardened` 로 바뀝니다.
+
+### 전역 Rate Limit (인메모리 슬라이딩 윈도우 · 초과 시 `429` + `Retry-After` 헤더)
+
+| 요청 | 한도 (IP당 · 기기 UUID당 각각) | 비고 |
+| --- | --- | --- |
+| `POST /api/community/posts` 글쓰기 | 분당 5건 · 시간당 20건 | 입력 검증 통과 후·사진 디코딩 전에 검사 |
+| `POST /api/community/posts/<id>/comments` 댓글 | 분당 10건 | |
+| `POST /api/community/posts/<id>/offers` 가격 제안 | 분당 5건 | 기존 IP 시간당 30건 유지 |
+| `POST /api/community/reports` 신고 | 분당 5건 | |
+| `POST /api/community/posts/<id>/like` 좋아요 | IP+UUID 분당 30회 | 기존 유지 + `Retry-After` 추가 |
+
+- 한도를 넘으면 기존과 같은 모양의 `429 {"ok": false, "error": "rate_limited", "message": "...", "retryAfterSec": N}` 이고, **`Retry-After: N`(초) 헤더**가 함께 옵니다.
+- 창(window)은 슬라이딩 윈도우이며, 30초마다(또는 키가 5000개를 넘으면) 만료 키를 자동 정리합니다(`_rl_cleanup_locked`).
+- 메모리 저장이라 gunicorn 워커(2개)별로 셉니다 — 짧은 창 도배 방어가 목적이고, 서버 재시작 시 초기화됩니다.
+- 한 요청이 여러 창(분·시간, IP·기기)을 검사할 때 **하나라도 걸리면 아무 창에도 기록하지 않습니다**(`rate_limit_consume`).
+
+### `/api/community/health` 에 추가된 집계 숫자 (민감 정보 없음)
+
+```json
+{
+  "ok": true, "service": "gecko-morph-community", "version": "2.2.1-hardened",
+  "storage": "postgres", "boards": ["sale", "supplies", "qna", "showcase"], "time": "...",
+  "auto_hidden_count_24h": 0,
+  "pending_reports_count": 0,
+  "pending_report_targets": 0,
+  "stats_ok": true,
+  "stats_cached_at": "2026-12-26T04:10:00+00:00"
+}
+```
+
+- `auto_hidden_count_24h` — 최근 24시간 안에 신고 3건 누적으로 자동 숨김(`hidden=1`)된 **글** 수
+- `pending_reports_count` — 아직 숨김 전인 글·댓글에 쌓여 있는 신고 행 수(3건에 못 미쳐 대기 중)
+- `pending_report_targets` — 위 신고가 걸린 대상(글/댓글) 수
+- `stats_ok` / `stats_cached_at` — 집계를 마지막으로 읽은 시각. DB 조회가 실패해도 health 는 **200 `ok: true`** 를 유지하고, 이전 캐시가 있으면 그 값을 `stats_ok: false` 로, 없으면 `null` 로 돌려줍니다(health 가 500이 되지 않음).
+- 집계는 `COMMUNITY_HEALTH_STATS_TTL`(기본 1800초 = 30분) 동안 캐시합니다 — Render keep-alive 가 10분마다 health 를 불러도 무료 Neon DB를 매번 깨우지 않게 하려는 것.
+  (콜드스타트 후 첫 요청이나 TTL 만료 후 첫 요청에서만 DB 를 읽습니다.)
+
+### 커뮤니티 데이터 백업 (`backup_community.py`)
+
+`community_posts` · `community_comments` · `post_likes` · `price_offers` 4개 테이블을 **읽기 전용**으로 JSON 스냅샷으로 내보냅니다.
+`--include-images` 를 주면 `community_post_images`(사진 base64)도 포함합니다.
+
+```bash
+# 5432 직접 접속(psycopg) — Render 셸/로컬 등
+DATABASE_URL='postgresql://...' python backup_community.py --keep 14
+
+# 5432 가 막힌 환경 — Neon HTTPS SQL API(443)로 읽기
+DATABASE_URL='postgresql://...' python backup_community.py --http --keep 14
+
+# 로컬 SQLite 파일 테스트
+python backup_community.py --sqlite ranking.db --out /tmp/community.json
+```
+
+- 기본 출력: `backups/community-YYYYmmdd-HHMMSS.json`(0600 권한, `backups/` 는 `.gitignore` 제외 — device_id·연락처·pin 해시가 들어 있음).
+- 스냅샷에는 `format`·`created_at`·`storage`·`counts`·`sha256`(테이블 데이터+카운트의 정규화 JSON 해시)·`tables` 가 들어 있고, 요약만 stdout 으로 찍습니다(비밀값·행 데이터 출력 없음).
+- `--keep N`: 같은 폴더의 `community-*.json` 중 최신 N개만 남기고 오래된 것 삭제. 매일 cron 예:
+  `10 4 * * * cd /opt/gecko-ranking && DATABASE_URL=... python3 backup_community.py --keep 14`
+- `DATABASE_URL` 은 Render 대시보드 → 서비스 → **Environment** 의 값을 그대로 쓰면 됩니다(저장소·스크립트에 적지 않음).
+- 이 작업 환경처럼 5432 포트가 막혀 있으면 스크립트가 `직접 연결 실패(OperationalError) / Neon 이면 --http` 안내를 내고 종료 코드 3으로 끝납니다.
+
+### 로컬 검증
+
+```bash
+python selftest_community.py   # SQLite 임시 폴더에서 141개 항목 (레이트리밋·health 집계 포함)
+python selftest.py             # 랭킹 API 자기검사
+```
