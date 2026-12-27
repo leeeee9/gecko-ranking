@@ -36,7 +36,7 @@ def ip(n):
 
 # ---- health ----
 h = c.get("/api/community/health").get_json()
-check("community health 2.2.1-hardened", h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == "2.2.1-hardened", h)
+check("community health " + CM.VERSION, h.get("ok") is True and h.get("storage") == "sqlite" and h.get("version") == CM.VERSION, h)
 check("health has report/hide count fields", all(k in h for k in ("auto_hidden_count_24h", "pending_reports_count", "stats_ok"))
       and h.get("auto_hidden_count_24h") is not None and h.get("pending_reports_count") is not None, {k: h.get(k) for k in ("auto_hidden_count_24h", "pending_reports_count", "stats_ok")})
 check("health boards order sale→supplies→qna→showcase", h.get("boards") == ["sale", "supplies", "qna", "showcase"], h.get("boards"))

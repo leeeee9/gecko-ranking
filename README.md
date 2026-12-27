@@ -193,3 +193,12 @@ python backup_community.py --sqlite ranking.db --out /tmp/community.json
 python selftest_community.py   # SQLite 임시 폴더에서 141개 항목 (레이트리밋·health 집계 포함)
 python selftest.py             # 랭킹 API 자기검사
 ```
+
+---
+
+## v2.2.3 — 분양 글 법령 확인 상태(`legalStatus`)
+
+- `POST /api/community/posts` 가 분양(`sale`) 글에서 선택 필드 `legalStatus` 를 받습니다: `none`·`cites`·`whitelist`·`checking` (그 밖의 값은 400 `bad_legal_status`). 안 보내는 구버전 앱은 그대로 통과하고 저장값은 `null`→응답 `""`. `sale` 이 아닌 게시판은 값을 무시합니다.
+- `community_posts.legal_status TEXT`(nullable) 컬럼이 서버 시작 시 `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` 로 자동 추가되고, 목록·상세 응답에 `legalStatus` 로 내려갑니다.
+- 시드 글은 `community_meta.seeded_v1` 마커가 없을 때(새 DB 최초 1회)만 들어갑니다 — 운영 DB 에서 시드 글을 지워도 재시작 때 되살아나지 않습니다.
+- `/api/community/health` 의 `version` 이 `2.2.3` 입니다.

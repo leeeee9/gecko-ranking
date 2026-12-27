@@ -84,6 +84,8 @@ QNA_GROUP = ("qna", "morph_q", "care_qna")
 TRADE_BOARDS = ("sale", "supplies")
 ITEM_CONDITIONS = ("new", "used")
 TRADE_STATUSES = ("open", "reserved", "done")
+# v2.2.3 — 분양(sale) 글 법령 확인 상태 (optional 필드 · old client 가 안 보내도 통과)
+LEGAL_STATUSES = ("none", "cites", "whitelist", "checking")
 
 DEFAULT_NICKNAME = "익명 브리더"
 MAX_NICKNAME = 16
@@ -140,7 +142,7 @@ _rl_events = {}      # key -> [이벤트 시각 ms, ...]
 _rl_windows = {}     # key -> 창 길이 ms (만료 정리 기준)
 _rl_last_cleanup = [0]
 
-VERSION = "2.2.1-hardened"
+VERSION = "2.2.3"
 
 # v2.2.1-hardened 전역 rate limit 상수
 RATE_MINUTE_MS = 60 * 1000
@@ -205,6 +207,8 @@ NEW_POST_COLUMNS = (
     ("item_condition", "TEXT"),
     ("accept_offers", "INTEGER NOT NULL DEFAULT 0"),
     ("trade_status", "TEXT"),
+    # v2.2.3 — nullable(필수 아님) · old DB 에도 ALTER TABLE ADD COLUMN 으로 안전하게 추가
+    ("legal_status", "TEXT"),
 )
 
 
@@ -231,7 +235,8 @@ def _tables_sql():
             price_krw INTEGER,
             item_condition TEXT,
             accept_offers INTEGER NOT NULL DEFAULT 0,
-            trade_status TEXT
+            trade_status TEXT,
+            legal_status TEXT
         )""",
         """CREATE TABLE IF NOT EXISTS community_post_images (
             post_id TEXT NOT NULL,
@@ -838,6 +843,10 @@ SEED_COMMENTS = [
 def _seed_posts(conn, is_pg):
     now = _now_ms()
     try:
+        # v2.2.3 — 시드는 새 DB 최초 1회만 넣는다(seeded_v1 마커).
+        # 운영 DB 에서 시드 글을 지워도 Render 재시작·재배포 때 되살아나지 않게.
+        if _exec(conn, is_pg, "SELECT value FROM community_meta WHERE key = 'seeded_v1'"):
+            return
         for (pid, board, title, body, nick, dev, price, morph, mins) in SEED_POSTS:
             created = now - mins * 60 * 1000
             _exec(
@@ -910,6 +919,8 @@ def _post_dict(row, device_id="", liked=False, include_contact=False):
         "acceptOffers": bool(int(row.get("accept_offers") or 0)),
         "tradeStatus": row.get("trade_status") or ("open" if board in TRADE_BOARDS else ""),
         "offerCount": int(row.get("offer_count") or 0),
+        # v2.2.3 — 분양 글 법령 확인 상태(optional · null → "")
+        "legalStatus": row.get("legal_status") or "",
     }
     return out
 
@@ -1149,6 +1160,12 @@ def community_create_post():
         return _err("bad_trade_status", "거래 상태는 판매중·예약중·거래완료 중 하나예요")
     if not trade_status:
         trade_status = "open" if board in TRADE_BOARDS else ""
+    # v2.2.3 — 법령 확인 상태(optional). 구버전 클라이언트가 안 보내도 오류 없이 None 으로 통과한다.
+    legal_status = str(data.get("legalStatus") or "").strip().lower() or None
+    if legal_status is not None and legal_status not in LEGAL_STATUSES:
+        return _err("bad_legal_status", "법령 대상 여부는 해당 없음·CITES·백색목록·확인 중 중 하나예요")
+    if board != "sale":
+        legal_status = None
     try:
         price_krw = parse_price_krw(data.get("priceKrw"))
     except ValueError as exc:
@@ -1239,11 +1256,11 @@ def community_create_post():
         _exec(
             conn, is_pg,
             "INSERT INTO community_posts (id, board, title, body, nickname, pin_hash, device_id, contact_url, price_text, morph_summary, author_key, hidden, created_at, updated_at, "
-            "like_count, region, contact_info, price_krw, item_condition, accept_offers, trade_status) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, ?, ?, ?)",
+            "like_count, region, contact_info, price_krw, item_condition, accept_offers, trade_status, legal_status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)",
             (pid, board, title, body, nickname, pin_hash(pin), device_id, contact_url, price_text, morph_summary,
              author_key(device_id), now, now, region, contact_info, price_krw, item_condition,
-             1 if accept_offers else 0, trade_status),
+             1 if accept_offers else 0, trade_status, legal_status),
         )
         for i, (mime, b64, nbytes) in enumerate(images):
             _exec(
