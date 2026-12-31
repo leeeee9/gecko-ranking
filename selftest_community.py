@@ -493,5 +493,54 @@ check("ranking health intact", c.get("/api/health").get_json().get("service") ==
 check("ranking load intact", "rankings" in c.get("/api/load").get_json())
 check("ranking score intact", c.post("/api/score", json={"breeder_name": "피딩앤케어", "wave": 97, "score": 2955540}).get_json().get("ok") is True)
 
+# =============================================================================================
+# v2.2.5 — P0/P1 서버 보강 (CP-01/CP-04/CP-05/CP-06/CP-09)
+# =============================================================================================
+
+# ---- CP-01/CP-04: 타인 글에 삭제/거래상태 변경을 직접 호출 -> 403 이고 데이터 그대로 ----
+dev_v225 = "device-v225-aaaa-0001"
+other_v225 = "device-v225-bbbb-0002"
+venom_post = c.post("/api/community/posts", json={**valid, "deviceId": dev_v225, "title": "v225 권한 검증 글", "body": "본문"}, headers=ip(70)).get_json().get("post", {}).get("id", "")
+check("v225 post created for authz test", bool(venom_post), venom_post)
+rd = c.delete("/api/community/posts/%s" % venom_post, json={"pin": "9999", "deviceId": other_v225}, headers=ip(71))
+check("CP-01 other device delete with wrong PIN -> 403", rd.status_code == 403 and rd.get_json().get("error") == "pin_mismatch", rd.get_json())
+d_after = c.get("/api/community/posts/%s?deviceId=%s" % (venom_post, dev_v225))
+check("CP-01 post still exists after 403 delete attempt", d_after.status_code == 200 and d_after.get_json()["post"]["mine"] is True, d_after.status_code)
+check("CP-01 detail mine=false for another device", c.get("/api/community/posts/%s?deviceId=%s" % (venom_post, other_v225)).get_json()["post"]["mine"] is False)
+
+# sale 글 상태 변경 거부 (타 기기 + 틀린 PIN -> 403, 상태 그대로)
+sale_v225 = c.post("/api/community/posts", json={**sale_base, "deviceId": "device-v225-cccc-0003", "title": "v225 상태 검증 분양", "contactInfo": "DM @v225"}, headers=ip(72)).get_json().get("post", {}).get("id", "")
+rs = c.post("/api/community/posts/%s/status" % sale_v225, json={"pin": "1111", "tradeStatus": "done", "deviceId": other_v225}, headers=ip(73))
+check("CP-04 other device status change wrong PIN -> 403", rs.status_code == 403, rs.get_json())
+st_after = c.get("/api/community/posts/%s" % sale_v225).get_json()["post"]["tradeStatus"]
+check("CP-04 trade status unchanged after 403", st_after == "open", st_after)
+
+# ---- CP-05: 게시글을 바꿔 가며 PIN 을 틀려도 같은 IP 는 막힌다 ----
+brute_ip = ip(74)
+for sc in ("seed-showcase-01", "seed-showcase-02"):
+    for i in range(5):
+        c.delete("/api/community/posts/%s" % sc, json={"pin": "9999"}, headers=brute_ip)
+check("CP-05 IP fail count reached 10 across scopes", CM._ip_pin_fail_count("10.77.0.74") >= 10, CM._ip_pin_fail_count("10.77.0.74"))
+r_ip = c.delete("/api/community/posts/%s" % venom_post, json={"pin": "9999"}, headers=brute_ip)
+check("CP-05 other post on same IP now locked (423)", r_ip.status_code == 423 and r_ip.get_json().get("error") == "pin_locked", r_ip.get_json())
+check("CP-05 other IP still normal (403 not 423)", c.delete("/api/community/posts/%s" % venom_post, json={"pin": "9999"}, headers=ip(75)).status_code == 403)
+
+# ---- CP-06: 차단한 작성자의 댓글은 상세에서도 숨겨진다 ----
+comment_author = "device-v225-dddd-0004"
+rc = c.post("/api/community/posts/%s/comments" % venom_post, json={"body": "차단 대상 댓글", "nickname": "차단될 작성자", "pin": "1111", "deviceId": comment_author}, headers=ip(76))
+check("v225 comment created", rc.status_code == 201, rc.status_code)
+blk = c.post("/api/community/blocks", json={"blockerDeviceId": other_v225, "blockedAuthorKey": CM.author_key(comment_author)}, headers=ip(77))
+check("CP-06 block ok", blk.status_code == 200 and blk.get_json().get("ok") is True, blk.get_json())
+d_blocked = c.get("/api/community/posts/%s?deviceId=%s" % (venom_post, other_v225)).get_json()
+check("CP-06 blocked author comment hidden in detail", all(x["nickname"] != "차단될 작성자" for x in d_blocked["comments"]), [x["nickname"] for x in d_blocked["comments"]])
+d_notblocked = c.get("/api/community/posts/%s?deviceId=%s" % (venom_post, dev_v225)).get_json()
+check("CP-06 other viewer still sees the comment", any(x["nickname"] == "차단될 작성자" for x in d_notblocked["comments"]), [x["nickname"] for x in d_notblocked["comments"]])
+
+# ---- CP-09/#8: 새 글에 타종 이름은 막는다 (기존 글은 그대로) ----
+ro = c.post("/api/community/posts", json={**valid, "deviceId": "device-v225-eeee-0005", "title": "베일드카멜레온 암성체 분양", "body": "분양합니다"}, headers=ip(78))
+check("CP-09 other species title -> 400 other_species", ro.status_code == 400 and ro.get_json().get("error") == "other_species", ro.get_json())
+ro2 = c.post("/api/community/posts", json={**valid, "board": "qna", "deviceId": "device-v225-eeee-0005", "title": "질문이 있어요", "body": "베일드 카멜레온도 판독되나요?"}, headers=ip(78))
+check("CP-09 mention in Q&A body is allowed (title only for non-trade)", ro2.status_code == 201, ro2.get_json().get("error"))
+
 print("\n%d개 실패" % len(fails) if fails else "\n전부 통과")
 sys.exit(1 if fails else 0)

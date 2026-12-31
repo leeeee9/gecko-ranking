@@ -202,3 +202,15 @@ python selftest.py             # 랭킹 API 자기검사
 - `community_posts.legal_status TEXT`(nullable) 컬럼이 서버 시작 시 `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` 로 자동 추가되고, 목록·상세 응답에 `legalStatus` 로 내려갑니다.
 - 시드 글은 `community_meta.seeded_v1` 마커가 없을 때(새 DB 최초 1회)만 들어갑니다 — 운영 DB 에서 시드 글을 지워도 재시작 때 되살아나지 않습니다.
 - `/api/community/health` 의 `version` 이 `2.2.3` 입니다.
+
+---
+
+## v2.2.5 — PIN IP 잠금(CP-05) · 타종 가드(CP-09) · 버전 `2.2.5`
+
+밀웜마켓 v2.2.5 검수 티켓의 서버 측 보강입니다. 응답 스펙은 하위 호환을 유지합니다.
+
+- **PIN IP 단위 실패 제한(CP-05)** — 기존에는 (게시글 scope + IP) 5회 실패 시 15분 잠금이었는데, 이제 같은 IP 에서 15분 안에 게시글을 바꿔 가며 PIN 을 10회(`PIN_IP_MAX_FAILS = 10`, `PIN_IP_WINDOW_MS = 15분`) 틀려도 `423 pin_locked` 로 막힙니다. 인메모리·워커별 카운터(재시작 시 초기화).
+- **서버 인가(CP-01 / CP-04)** — 변경 없음(이미 서버 검증): 글 삭제(`DELETE /posts/<id>`), 거래 상태 변경(`POST /posts/<id>/status`), 댓글 삭제(`DELETE /comments/<id>`), 제안 목록(`POST /posts/<id>/offers/list`) 모두 서버에서 PBKDF2 PIN 을 검증하며 불일치는 `403 pin_mismatch`, 잠금은 `423 pin_locked`. 글 수정 API 는 없습니다.
+- **타종 가드(CP-09 / #8 부분)** — 새 글 작성 시 제목(모든 게시판)과 본문(분양·용품)에 타종 이름(`OTHER_SPECIES_WORDS`: 베일드카멜레온·레오파드게코·가고일게코·비어디드·볼파이톤 등)이 있으면 `400 other_species` 로 거부합니다. **기존 글(운영 DB 의 실사용자 글 포함)은 삭제·숨김하지 않습니다** — 데이터 정리는 보류.
+- `/api/community/health` 의 `version` 이 `2.2.5` 입니다.
+- 셀프테스트 `selftest_community.py` 156 항목 전부 통과(위 6개 항목 추가).

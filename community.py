@@ -1,5 +1,11 @@
 """
-크레 모프 판독기 v2.2.1-hardened — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
+크레 모프 판독기 v2.2.5 — 개인 브리더 커뮤니티 API (Render + Neon PostgreSQL / 로컬 SQLite)
+
+v2.2.5 변경점
+------------
+- CP-05: 같은 IP 에서 15분 안에 PIN 을 10회 틀리면(게시글 scope 무관) 423 pin_locked (인메모리)
+- CP-09/#8: 새 글 제목(전 게시판)·본문(거래 게시판)에 타종 이름이 있으면 400 other_species (기존 글은 미변경)
+- 삭제/거래상태/댓글삭제/제안목록은 서버 PBKDF2 PIN 검증(403/423) 유지
 
 - 로그인 없음(장벽 0): 기기 UUID(deviceId) + 글/댓글마다 4자리 PIN(PBKDF2 해시 저장)으로 삭제·관리 보호.
 - 기존 랭킹 API(/api/health, /api/load, /api/rankings, /api/score)와 같은 서버·같은 DB(DATABASE_URL)를 쓰되
@@ -120,6 +126,17 @@ PIN_HASH_ITERATIONS = 120_000
 PIN_MAX_FAILS = 5
 PIN_LOCK_MS = 15 * 60 * 1000
 PIN_FAIL_DELAY_S = 0.3
+# v2.2.5 (CP-05) — 게시글마다 scope 가 달라도 같은 IP 에서 15분 안에 PIN 을 계속 틀리면 막는다.
+PIN_IP_MAX_FAILS = 10
+PIN_IP_WINDOW_MS = 15 * 60 * 1000
+
+# v2.2.5 (CP-09/#8) — 밀웜마켓은 크레스티드 게코 전용 클린존. 새 글에 타종 이름이 제목/본문(거래 게시판)에 있으면 막는다.
+# 기존 글·실사용자 글은 건드리지 않는다(데이터 삭제·숨김 보류).
+OTHER_SPECIES_WORDS = (
+    "베일드카멜레온", "베일드 카멜레온", "카멜레온", "레오파드게코", "레오파드 게코", "레오파드게코", "팻테일", "가고일게코", "가고일 게코",
+    "비어디드", "볼파이톤", "콘스네이크", "옥수수뱀", "밀크스네이크", "킹스네이크", "아놀", "이구아나", "바실리스크",
+)
+
 
 # 금지어/스팸 필터 — 욕설·업체 대량 도배·스팸 키워드 (소문자 비교)
 BANNED_WORDS = (
@@ -142,7 +159,7 @@ _rl_events = {}      # key -> [이벤트 시각 ms, ...]
 _rl_windows = {}     # key -> 창 길이 ms (만료 정리 기준)
 _rl_last_cleanup = [0]
 
-VERSION = "2.2.3"
+VERSION = "2.2.5"
 
 # v2.2.1-hardened 전역 rate limit 상수
 RATE_MINUTE_MS = 60 * 1000
@@ -159,6 +176,10 @@ _RL_MAX_KEYS = 5000
 HEALTH_STATS_TTL_S = float(os.environ.get("COMMUNITY_HEALTH_STATS_TTL", "1800"))
 _health_stats_lock = threading.Lock()
 _health_stats_cache = {"at": 0.0, "data": None}
+
+# v2.2.5 (CP-05) — IP 별 PIN 실패 타임스탬프(인메모리 · 워커별). scope 를 바꿔 가며 시도하는 브루트포스를 막는다.
+_pin_ip_lock = threading.Lock()
+_pin_ip_fails = {}   # ip -> [실패 시각 ms, ...]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -729,9 +750,43 @@ def _pin_reset(conn, is_pg, scope, ip):
     _exec(conn, is_pg, "DELETE FROM community_pin_attempts WHERE scope = ? AND ip = ?", (scope, ip))
 
 
+def _ip_pin_fail_count(ip, now=None):
+    """최근 PIN_IP_WINDOW_MS 안의 이 IP 전체 PIN 실패 횟수(scope 무관)."""
+    now = _now_ms() if now is None else now
+    with _pin_ip_lock:
+        arr = [t for t in _pin_ip_fails.get(ip, ()) if now - t < PIN_IP_WINDOW_MS]
+        if arr:
+            _pin_ip_fails[ip] = arr
+        else:
+            _pin_ip_fails.pop(ip, None)
+        return len(arr)
+
+
+def _ip_pin_fail_record(ip):
+    now = _now_ms()
+    with _pin_ip_lock:
+        arr = [t for t in _pin_ip_fails.get(ip, ()) if now - t < PIN_IP_WINDOW_MS]
+        arr.append(now)
+        _pin_ip_fails[ip] = arr
+        # 메모리 누수 방지 — 너무 커지면 오래된 IP 부터 정리
+        if len(_pin_ip_fails) > 5000:
+            for k in list(_pin_ip_fails.keys())[: len(_pin_ip_fails) - 4000]:
+                _pin_ip_fails.pop(k, None)
+        return len(arr)
+
+
 def check_pin_guarded(conn, is_pg, scope, pin, stored_hash, ip):
     """PIN 검증 + 게시글+IP 5회 실패 시 15분 잠금 + 실패 시 300ms 지연.
+    v2.2.5 (CP-05) — 게시글마다 scope 가 달라도 같은 IP 에서 15분 안에 10회 실패하면 막는다.
     (ok, response_or_None) — ok=False 면 response 를 그대로 돌려주면 된다."""
+    if _ip_pin_fail_count(ip) >= PIN_IP_MAX_FAILS:
+        resp = jsonify(
+            ok=False, error="pin_locked",
+            message="PIN을 여러 번 잘못 입력해 15분 동안 잠겼어요 — 약 15분 뒤에 다시 시도해 주세요",
+            retryAfterSec=PIN_IP_WINDOW_MS // 1000,
+        )
+        resp.status_code = 423
+        return False, resp
     remain_ms, _fails = _pin_lock_state(conn, is_pg, scope, ip)
     if remain_ms > 0:
         mins = max(1, (remain_ms + 59_999) // 60_000)
@@ -746,8 +801,9 @@ def check_pin_guarded(conn, is_pg, scope, pin, stored_hash, ip):
         _pin_reset(conn, is_pg, scope, ip)
         return True, None
     fails, locked_until = _pin_record_failure(conn, is_pg, scope, ip)
+    ip_fails = _ip_pin_fail_record(ip)
     time.sleep(PIN_FAIL_DELAY_S)  # 실패 시 300ms 지연 — 브루트포스 속도 제한
-    if locked_until > 0:
+    if locked_until > 0 or ip_fails >= PIN_IP_MAX_FAILS:
         resp = jsonify(
             ok=False, error="pin_locked",
             message="PIN을 5회 잘못 입력해 15분 동안 잠겼어요 — 15분 뒤에 다시 시도해 주세요",
@@ -1143,6 +1199,13 @@ def community_create_post():
         return _err("body_too_long", "내용은 %d자까지 쓸 수 있어요" % MAX_BODY)
     if contact_url and not is_safe_http_url(contact_url):
         return _err("bad_contact_url", "연락 링크는 http 또는 https 주소만 넣을 수 있어요")
+
+    # v2.2.5 (CP-09/#8) — 밀웜마켓은 크레스티드 게코 전용 클린존: 새 글에 타종 이름이 보이면 막는다.
+    # (기존 글은 삭제·숨김하지 않는다. 제목은 모든 게시판, 본문은 거래 게시판에서 검사)
+    species_scan = title + "\n" + (body if board in TRADE_BOARDS else "")
+    species_hit = next((w for w in OTHER_SPECIES_WORDS if w in species_scan.replace(" ", "") or w in species_scan), None)
+    if species_hit:
+        return _err("other_species", "밀웜마켓은 크레스티드 게코 전용 클린존이에요 — 타종(%s)은 올릴 수 없어요" % species_hit)
 
     # ---- v2.2.1 신규 필드 ----
     region = str(data.get("region") or "").strip()
