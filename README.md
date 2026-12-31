@@ -214,3 +214,45 @@ python selftest.py             # 랭킹 API 자기검사
 - **타종 가드(CP-09 / #8 부분)** — 새 글 작성 시 제목(모든 게시판)과 본문(분양·용품)에 타종 이름(`OTHER_SPECIES_WORDS`: 베일드카멜레온·레오파드게코·가고일게코·비어디드·볼파이톤 등)이 있으면 `400 other_species` 로 거부합니다. **기존 글(운영 DB 의 실사용자 글 포함)은 삭제·숨김하지 않습니다** — 데이터 정리는 보류.
 - `/api/community/health` 의 `version` 이 `2.2.5` 입니다.
 - 셀프테스트 `selftest_community.py` 156 항목 전부 통과(위 6개 항목 추가).
+
+---
+
+## v2.2.6 — 공용 앱 업데이트 안내 API (`GET /api/app-version`)
+
+밀웜마켓(v2.2.6+)과 게코디펜스(v3.0+)가 같이 쓰는 **업데이트 안내 팝업** 값입니다. DB·기존 엔드포인트·기존 테이블은 건드리지 않는 읽기 전용 엔드포인트입니다.
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/api/app-version?app=mealworm` | 밀웜마켓(`com.feedingncare.geckomorph`) 업데이트 안내 |
+| GET | `/api/app-version?app=gecko` | 게코디펜스(`com.feedingncare.geckodefense`) 업데이트 안내 |
+
+```json
+{
+  "ok": true,
+  "app": "mealworm",
+  "latest_version_code": 22,
+  "latest_version_name": "2.2.5",
+  "min_supported_version_code": 1,
+  "force_update": false,
+  "title": "새 버전이 나왔어요!",
+  "message": "더 안정적이고 편해진 최신 버전으로 업데이트해 주세요.",
+  "store_url": "https://play.google.com/store/apps/details?id=com.feedingncare.geckomorph"
+}
+```
+
+- `app` 이 없으면 `400 {"ok": false, "error": "missing_app"}`, `mealworm`·`gecko` 가 아니면 `400 {"ok": false, "error": "unknown_app"}` (대소문자 무시).
+- 기본값은 현재 게시된 실측 버전 — `mealworm` `22` / `2.2.5`, `gecko` `2` / `2.1`.
+- **Render Environment 로 배포 없이 조정** (값은 요청마다 환경변수에서 읽음):
+
+| 환경변수 (mealworm / gecko 공통 접두어) | 의미 |
+| --- | --- |
+| `MEALWORM_LATEST_CODE` / `GECKO_LATEST_CODE` | 최신 `versionCode` (정수 ≥1) |
+| `MEALWORM_LATEST_NAME` / `GECKO_LATEST_NAME` | 최신 `versionName` |
+| `MEALWORM_MIN_CODE` / `GECKO_MIN_CODE` | 최소 지원 `versionCode`(이보다 낮으면 강제 업데이트) |
+| `MEALWORM_FORCE_UPDATE` / `GECKO_FORCE_UPDATE` | `1/true/yes/on` → 강제 업데이트 |
+| `MEALWORM_UPDATE_MSG` / `GECKO_UPDATE_MSG` | 팝업 본문 |
+| `MEALWORM_UPDATE_TITLE` / `GECKO_UPDATE_TITLE` | (선택) 팝업 제목 — 기본 `새 버전이 나왔어요!` |
+
+- 잘못된 값(숫자 아님·빈 문자열)은 기본값으로 떨어지고, `min_supported_version_code` 는 `latest_version_code` 보다 크면 latest 로 보정합니다.
+- 앱 쪽 규칙: `BuildConfig.VERSION_CODE < latest_version_code` 이면 팝업 — `force_update == true` 또는 `VERSION_CODE < min_supported_version_code` 이면 취소 불가(강제), 아니면 `[나중에]`/`[업데이트하기]` 선택. `[나중에]` 를 누른 `latest_version_code` 는 로컬에 저장해 같은 버전은 24시간 동안 다시 띄우지 않습니다. 네트워크 실패·타임아웃(3~4초)은 무음 무시합니다.
+- 셀프테스트 `selftest.py` 에 12항목 추가(기본값 2종·대소문자·400 2종·환경변수 오버라이드·격리·잘못된 값 폴백·min 보정·원복·기존 엔드포인트 회귀).

@@ -11,6 +11,7 @@ GET  /api/health    {"ok": true, "storage": "postgres"|"sqlite", "breeders": N, 
 GET  /api/load      {"rankings": [...], "champion": {...}}   ← 게임 시작 시 1회
 GET  /api/rankings  {"rankings": [...]}                      ← 랭킹 모달 열 때
 POST /api/score     브리더 최고 기록 등록/갱신 → {"ok": true, "rankings": [...]}
+GET  /api/app-version?app=mealworm|gecko   앱 업데이트 안내 팝업 값 (app_version.py)
 
 저장소
 ------
@@ -65,6 +66,12 @@ CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "DELE
 from community import community_bp  # noqa: E402
 
 app.register_blueprint(community_bp)
+
+# v2.2.6 — 밀웜마켓·게코디펜스 공용 업데이트 안내 팝업 API (/api/app-version?app=mealworm|gecko).
+# DB·기존 엔드포인트와 무관한 읽기 전용 Blueprint.
+from app_version import app_version_bp  # noqa: E402
+
+app.register_blueprint(app_version_bp)
 
 _schema_lock = threading.Lock()
 _schema_ready = {"pg": False, "sqlite": False}
@@ -282,7 +289,7 @@ def index():
         "<p>크레 모프 운빨디펜스 외부 랭킹 API가 동작 중입니다.</p>"
         "<ul><li>GET /api/health</li><li>GET /api/load</li><li>GET /api/rankings</li>"
         "<li>POST /api/score</li><li>GET /api/community/health</li><li>GET /api/community/posts</li>"
-        "<li>POST /api/community/posts</li></ul></body>"
+        "<li>POST /api/community/posts</li><li>GET /api/app-version?app=mealworm|gecko</li></ul></body>"
     )
 
 
